@@ -1,0 +1,20 @@
+# Dot 接手指南
+业务人员需要从本机工作簿中按补贴、平台和商品提取可直接粘贴的订单号及仓库备注。当前交付为模拟验证版 v0.1.0；真实 ERP 字段适配、真实数据性能验收和最终 v1.0 尚待完成。
+
+## 从仓库运行
+克隆 ldk2645/alittletools，进入 tools/order-review-tool。使用 Node.js 20+，依次运行 npm ci、npm test、npm start，打开终端地址。从 samples/synthetic-orders.xlsx 开始，或点击界面的模拟订单按钮。回归结果见 [测试记录](TEST_REPORT.md)。重新生成样例可运行 node tools/make-sample.mjs。
+
+## 模块与配置
+- server.js 管理回环 HTTP、上传令牌、工作簿会话和存储接口。
+- src/workbooks.js 和 workbook-zip.js 校验 ZIP、检测前 30 行并映射 ExcelJS 列；可手选前 100 行表头。模拟字段依次为标签、商品编码、商品名称、线上订单号、平台。config/column-aliases.json 与 platform-aliases.json 可以扩展。
+- order-classifier.js 负责国补包含判定、去重和异常。详见 [需求口径](REQUIREMENTS.md)。未知平台按原文保留。不要仅根据店名猜平台；真实表头、平台站点含义及 PDD 等缩写尚待确认。
+- filter-engine.js 执行匹配。group-engine.js 建树并生成各节点输入与可见集合，子节点先继承再缩小。组按源顺序出现。
+- remark-engine.js 按订单匹配启用规则，条件内 OR、条件间 AND。多个不同备注先确认；父级复制按当前分组和备注分块。临时编辑只关联当前可见订单。去重平台冲突按首行分组且给出异常，需业务核对。
+- json-store.js 实现版本校验、修订号、串行写入、临时文件原子替换。remark-store.js、preset-store.js、view-preferences.js 各自验证结构。损坏文件会明确报错，保留原件；先备份再人工修复。程序仅用于单用户本地运行。
+- public/app.js 接入导入、筛选、树、统计及复制。filter-panel.js、group-controls.js、remark-manager.js 分别负责筛选、分组和备注管理。
+
+## 真实数据到达后
+私下获取授权样表，勿提交任何客户数据或本机配置。核查表和表头选择、长号与前导零的真实单元格类型、标签包含的歧义、平台别名、订单跨平台冲突及 SKU 多名称。逐行比对原始数、有效数、去重数和各平台可见数，确认去重范围。核对同 SKU 跨仓备注及复制顺序。以最大常见文件检查内存、展开全部和复制性能。对比源文件哈希验证原件只读。变更语义需业务确认并补回归。
+
+## 打包与发布
+Windows x64 使用 npm run build:exe，脚本收集运行时、源代码、依赖及模拟数据，嵌入 WinForms 启动器。测试 EXE 使用 --smoke-test --data-dir 隔离目录。验证管理窗口启停、页面和真实浏览器剪贴板，以及重启后备注和方案恢复。最终验收还需第二台目标机验证。当前仓库为用户指定的公开多工具仓库，发布要求该仓库写权限，标签使用 order-review-tool-v版本，避免与其他工具重名。真实适配通过后再创建正式 v1.0 Release。

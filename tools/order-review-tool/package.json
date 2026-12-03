@@ -1,0 +1,22 @@
+{
+  "name": "order-review-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Excel 审单工作台",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js",
+    "build:exe": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/windows/build.ps1"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}
