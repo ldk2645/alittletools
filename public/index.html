@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Journal · Excel 透视工作台</title>
+  <link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><div class="brand-icon">J<span>·</span></div><div><span class="eyebrow">JOURNAL WORKSPACE</span><h1>Excel 透视工作台</h1></div></div><div class="top-actions"><span class="local-tag">本机处理</span><button id="sampleBtn" class="button secondary">查看示例</button><button id="uploadBtn" class="button primary">＋ 批量上传 Excel</button><input id="fileInput" type="file" multiple accept=".xlsx" hidden></div></header>
+  <main>
+    <section id="emptyState" class="welcome">
+      <div class="welcome-copy"><span class="eyebrow accent">每份文件，一张清晰的透视表</span><h2>批量导入。<br>分开查看，轻松登记。</h2><p>一次选择多个 Excel，自动按文件生成独立透视表。<br>商品、规格与数量，一眼看清。</p><div class="feature-line"><span>按文件独立展示</span><span>表格自动适配宽度</span><span>圆点一键登记</span></div></div>
+      <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="选择或拖入多个 Excel 文件"><div class="sheet-illustration" aria-hidden="true"><div class="sheet-head"></div><div class="sheet-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="sheet-check">＋</div></div><h3>把 Excel 拖到这里</h3><p>或点击选择多个文件</p><span class="file-hint">支持 .xlsx · 一次最多 8 个 · 每个不超过 20 MB</span><small>选择文件时可按住 Ctrl / Shift 多选</small></div>
+      <div class="welcome-bottom"><div><b>01</b><span><strong>批量导入</strong>自动识别各文件的明细表</span></div><div><b>02</b><span><strong>逐表查看</strong>按文件切换，也可同时展示</span></div><div><b>03</b><span><strong>登记与导出</strong>登记后整行深绿，颜色随导出保留</span></div></div>
+    </section>
+    <section id="workspace" hidden>
+      <div class="workspace-heading"><div><span class="eyebrow">数据工作区</span><h2>文件透视结果</h2><p id="scopeSummary" class="result-subtitle">每个文件独立统计、独立登记</p></div><div class="result-actions"><button id="settingsToggle" class="button secondary" aria-expanded="false" aria-controls="configPanel">透视设置</button><button id="exportBtn" class="button primary" disabled>导出全部结果</button></div></div>
+      <nav id="fileTabs" class="file-tabs" role="tablist" aria-label="按文件查看透视表"></nav>
+      <aside id="configPanel" class="config-panel card" hidden>
+        <div class="panel-heading"><h3>透视设置</h3><span id="configScopeHint" class="helper">设置应用到全部文件，各文件仍独立统计。</span></div>
+        <fieldset id="configFields">
+          <div class="preset-block"><label class="field-label">快捷模板</label><div class="presets"><button type="button" data-preset="product" class="preset">商品 / 规格</button><button type="button" data-preset="shop" class="preset">店铺</button><button type="button" data-preset="warehouse" class="preset">仓库 / 状态</button></div></div>
+          <div class="field-block"><label class="field-label" for="row0">行分组 <span>最多 3 个</span></label><div id="rowFields"></div><button type="button" id="addRowBtn" class="text-button">＋ 添加行字段</button></div>
+          <div class="field-block"><label class="field-label" for="columnField">列对比</label><select id="columnField"></select></div>
+          <div class="field-block two-fields"><div><label class="field-label" for="metricField">统计字段</label><select id="metricField"></select></div><div><label class="field-label" for="aggregation">汇总方式</label><select id="aggregation"><option value="sum">求和</option><option value="count">记录数</option><option value="distinct">去重计数</option><option value="avg">平均值</option><option value="min">最小值</option><option value="max">最大值</option></select></div></div>
+          <div class="filter-section"><div class="section-label"><h3>数据筛选</h3><button type="button" id="addFilterBtn" class="text-button">＋ 添加条件</button></div><div id="filters"></div><p id="noFilters" class="helper">当前统计全部明细，可按状态、仓库或其他字段筛选。</p></div>
+          <div class="config-bottom"><p class="helper">数值运算忽略空白和非数字。各文件可使用不同的透视设置。</p><button type="button" id="generateBtn" class="button primary">应用设置</button></div>
+        </fieldset>
+      </aside>
+      <div class="workspace-tools card"><button id="productTools" class="button secondary" aria-haspopup="dialog"><i class="funnel" aria-hidden="true"></i>商品筛选</button><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="查找商品、规格或备注" aria-label="查找结果"></label><select id="markFilter" aria-label="筛选登记状态"><option value="all">全部登记状态</option><option value="none">未登记</option><option value="registered">已登记</option></select><select id="sortField" aria-label="结果排序"><option value="desc">汇总值从高到低</option><option value="asc">汇总值从低到高</option><option value="name">名称顺序</option></select><label class="heat-control"><input id="heatToggle" type="checkbox" checked> 数值深浅</label></div>
+      <div id="bulkBar" class="bulk-bar" hidden><span id="selectedCount"></span><select id="bulkStatus" aria-label="批量登记状态"><option value="registered">已登记</option><option value="none">未登记</option></select><button id="bulkApply" class="button small secondary">应用状态</button><button id="clearSelection" class="text-button">取消选择</button></div>
+      <div class="results-caption"><span id="resultCaption">各文件对应的透视表</span><span class="registration-legend"><i class="legend-dot"></i>未登记 <i class="legend-dot registered"></i>已登记</span></div>
+      <div id="cardsContainer" class="results-list" aria-live="polite"></div>
+      <details id="summaryPanel" class="summary-panel card"><summary>汇总概览<span>展开查看各文件统计</span></summary><div id="summaryContent"></div></details>
+      <details id="sources" class="source-panel card"><summary><span><strong id="sourceTitle">数据来源</strong><span id="sourceDescription" class="muted"></span></span><span>选择工作表与表头</span></summary><div id="sourceList" class="source-list"></div><p class="helper">优先选择明细表，避免重复计算已有透视结果。表头支持第 1–20 行。</p></details>
+    </section>
+    <footer class="app-footer"><span>JOURNAL <b>·</b> EXCEL WORKSPACE</span><span>文件在本机处理 · 登记记录保存在当前浏览器</span></footer>
+  </main>
+  <dialog id="productDialog" aria-labelledby="productTitle">
+    <div class="dialog-header"><div><h2 id="productTitle">商品筛选</h2><p class="dialog-subtitle">勾选要显示的商品。取消勾选会从统计和导出中隐藏该商品。</p></div><button type="button" class="close-dialog icon-button" aria-label="关闭商品筛选">×</button></div>
+    <fieldset id="productFieldset">
+      <label class="field-label" for="productScope">应用范围</label>
+      <select id="productScope"><option value="all">全部文件（含以后导入的文件）</option><option value="files">指定文件</option></select>
+      <div id="productFiles" class="product-files"></div>
+      <label class="field-label" for="productSearch">选择商品</label>
+      <input type="search" id="productSearch" placeholder="搜索商品名称" autocomplete="off">
+      <div class="product-list-tools"><span id="productCount"></span><div><button id="productShow" class="text-button">全选匹配项</button><button id="productHide" class="text-button">取消勾选匹配项</button></div></div>
+      <div id="productList" class="product-list"></div>
+      <div class="product-page"><span id="productPage"></span><button id="productPrev" class="icon-button" aria-label="上一页商品">‹</button><button id="productNext" class="icon-button" aria-label="下一页商品">›</button></div>
+    </fieldset>
+    <div class="dialog-actions"><span class="helper" id="productHint">筛选规则保存在本机</span><button id="productApply" class="button primary">保存筛选</button></div>
+  </dialog>
+  <dialog id="markDialog"><form id="markForm"><div class="dialog-header"><h2>编辑备注</h2><button type="button" class="close-dialog icon-button" aria-label="关闭">×</button></div><p id="markRowLabel" class="dialog-subtitle"></p><label class="field-label" for="markNote">备注</label><textarea id="markNote" rows="4" maxlength="1000" placeholder="输入此商品规格的备注…"></textarea><div class="dialog-actions"><span class="helper">备注和登记状态按文件分别保存</span><button class="button primary" type="submit">保存备注</button></div></form></dialog>
+  <dialog id="detailDialog" class="detail-dialog"><div class="dialog-header"><div><h2>对应明细</h2><p id="detailSubtitle" class="dialog-subtitle"></p></div><button class="close-dialog icon-button" aria-label="关闭">×</button></div><div class="detail-table-wrap"><table id="detailTable"></table></div><div class="table-footer"><span id="detailCount"></span><div class="pagination"><button id="detailPrev" class="icon-button" aria-label="明细上一页">‹</button><span id="detailPage"></span><button id="detailNext" class="icon-button" aria-label="明细下一页">›</button></div></div></dialog>
+  <div id="busyBanner" class="busy-banner" role="status" hidden><span class="spinner"></span><span id="busyText">正在处理…</span></div><div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
