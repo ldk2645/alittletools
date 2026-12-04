@@ -1,0 +1,79 @@
+name: Release Order Review Tool v0.1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/order-review-v0.1.1.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: order-review-tool-v0.1.1
+  cancel-in-progress: false
+
+jobs:
+  windows-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: tools/order-review-tool
+    env:
+      RELEASE_TAG: order-review-tool-v0.1.1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '24.19.0'
+          architecture: x64
+          package-manager-cache: false
+      - name: Install and test
+        run: |
+          if ((node -p "require('./package.json').version") -ne '0.1.1') { throw 'Release version mismatch' }
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          npm test
+          if ($LASTEXITCODE -ne 0) { throw 'npm test failed' }
+      - name: Build and run the packaged EXE
+        run: |
+          $exe = Join-Path $PWD ".runtime/${env:RELEASE_TAG}-win-x64.exe"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/windows/build.ps1 -OutputPath $exe
+          if ($LASTEXITCODE -ne 0) { throw 'EXE build failed' }
+          if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne '0.1.1.0') { throw 'Unexpected EXE version' }
+          $data = Join-Path $env:RUNNER_TEMP ('order-review-smoke-' + [guid]::NewGuid())
+          $proc = Start-Process -FilePath $exe -ArgumentList "--smoke-test --data-dir `"$data`"" -PassThru
+          if (-not $proc.WaitForExit(120000)) {
+            $proc.Kill($true)
+            throw 'Packaged EXE self-test timed out'
+          }
+          $resultPath = Join-Path $data 'smoke-result.json'
+          if (-not (Test-Path -LiteralPath $resultPath)) { throw 'Missing packaged self-test evidence' }
+          $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
+          if ($proc.ExitCode -ne 0 -or -not $result.passed -or $result.version -ne '0.1.1' -or $result.sample -ne 'passed') {
+            Get-Content -LiteralPath $resultPath
+            throw 'Packaged EXE self-test failed'
+          }
+          Write-Host 'Packaged EXE self-test passed: extract, start, load sample and shared modules'
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $([IO.Path]::GetFileName($exe))" | Set-Content -LiteralPath "$exe.sha256" -Encoding ascii
+      - name: Publish verified build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Join-Path $PWD ".runtime/${env:RELEASE_TAG}-win-x64.exe"
+          $notesFile = Join-Path $env:RUNNER_TEMP 'order-review-v0.1.1-notes.md'
+          @'
+          Windows x64 ERP 适配测试版，内置 Node.js。双击 EXE 即可运行。
+
+          - 识别「以旧换新·国家补贴」标签。
+          - 淘宝天猫、天猫国际直营、考拉直营按平台原名独立分组。
+          - 保留原有筛选、备注和复制流程。仅内置模拟工作簿，不包含真实业务文件。
+          - 发布构建运行自动回归及 Windows EXE 启动自检。尚未在第二台用户设备验收。
+          '@ | Set-Content -LiteralPath $notesFile -Encoding utf8
+          gh release create $env:RELEASE_TAG $exe "$exe.sha256" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'Excel 审单工作台 v0.1.1 ERP 适配测试版' --notes-file $notesFile --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

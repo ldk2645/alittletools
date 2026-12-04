@@ -34,6 +34,6 @@ await pipeline(zip.generateNodeStream({ type: 'nodebuffer', streamFiles: true, c
 const sha = createHash('sha256'); for await (const chunk of createReadStream(payload)) sha.update(chunk);
 const digest = sha.digest('hex');
 await fs.writeFile(path.join(output, 'BuildInfo.cs'), 'internal static class BuildInfo { internal const string Id = "' + digest.slice(0, 12) + '"; internal const string Sha256 = "' + digest + '"; }\n');
-const info = { version: '0.1.0', nodeVersion: process.version, architecture: process.arch, applicationFiles: files.length, payloadBytes: (await fs.stat(payload)).size, sha256: digest, buildId: digest.slice(0, 12) };
+const info = { version: '0.1.1', nodeVersion: process.version, architecture: process.arch, applicationFiles: files.length, payloadBytes: (await fs.stat(payload)).size, sha256: digest, buildId: digest.slice(0, 12) };
 await fs.writeFile(path.join(output, 'build-info.json'), JSON.stringify(info, null, 2));
 console.log(JSON.stringify(info));
