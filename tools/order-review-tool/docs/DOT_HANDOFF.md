@@ -1,13 +1,13 @@
 # Dot 接手指南
-业务人员需要从本机工作簿中按补贴、平台和商品提取可直接粘贴的订单号及仓库备注。当前交付为模拟验证版 v0.1.0；真实 ERP 字段适配、真实数据性能验收和最终 v1.0 尚待完成。
+业务人员需要从本机工作簿中按补贴、平台和商品提取可直接粘贴的订单号及仓库备注。当前 Windows 下载版仍为 v0.1.0；仓库源码已完成一次真实 ERP 类型适配，最大规模性能、Windows 端验收和最终 v1.0 发布尚待完成。
 
 ## 从仓库运行
 克隆 ldk2645/alittletools，进入 tools/order-review-tool。使用 Node.js 20+，依次运行 npm ci、npm test、npm start，打开终端地址。从 samples/synthetic-orders.xlsx 开始，或点击界面的模拟订单按钮。回归结果见 [测试记录](TEST_REPORT.md)。重新生成样例可运行 node tools/make-sample.mjs。
 
 ## 模块与配置
 - server.js 管理回环 HTTP、上传令牌、工作簿会话和存储接口。
-- src/workbooks.js 和 workbook-zip.js 校验 ZIP、检测前 30 行并映射 ExcelJS 列；可手选前 100 行表头。模拟字段依次为标签、商品编码、商品名称、线上订单号、平台。config/column-aliases.json 与 platform-aliases.json 可以扩展。
-- order-classifier.js 负责国补包含判定、去重和异常。详见 [需求口径](REQUIREMENTS.md)。未知平台按原文保留。不要仅根据店名猜平台；真实表头、平台站点含义及 PDD 等缩写尚待确认。
+- src/workbooks.js 和 workbook-zip.js 校验 ZIP、检测前 30 行并映射 ExcelJS 列；可手选前 100 行表头。必需字段为标签、商品编码、商品名称、线上订单号和平台；「平台站点」可自动映射。config/column-aliases.json 与 platform-aliases.json 可以扩展。
+- order-classifier.js 负责国补包含判定、去重和异常。详见 [需求口径](REQUIREMENTS.md)。未知平台按原文保留。已核对本次 ERP 的平台站点并保留其原名；不要仅根据店名猜平台，未核实的缩写不要映射。
 - filter-engine.js 执行匹配。group-engine.js 建树并生成各节点输入与可见集合，子节点先继承再缩小。组按源顺序出现。
 - remark-engine.js 按订单匹配启用规则，条件内 OR、条件间 AND。多个不同备注先确认；父级复制按当前分组和备注分块。临时编辑只关联当前可见订单。去重平台冲突按首行分组且给出异常，需业务核对。
 - json-store.js 实现版本校验、修订号、串行写入、临时文件原子替换。remark-store.js、preset-store.js、view-preferences.js 各自验证结构。损坏文件会明确报错，保留原件；先备份再人工修复。程序仅用于单用户本地运行。

@@ -1,8 +1,13 @@
+const erpSubsidyTag='以旧换新·国家补贴';
+function isSubsidized(tags) {
+  return tags.includes('国补') || tags.split(/[,，;；\r\n]/u).some(tag=>tag.trim()===erpSubsidyTag);
+}
+
 export function classify({rows,raw,warnings:initial},aliases) {
   const warnings=[...initial], unique=new Map(), seenIds=new Map(), names=new Map();
   const platforms=new Map(Object.entries(aliases).flatMap(([p,values])=>[p,...values].map(v=>[v,p])));
   for (const r of rows) {
-    const subsidy=r.tags.includes('国补')?'国补':'非国补';
+    const subsidy=isSubsidized(r.tags)?'国补':'非国补';
     const platform=platforms.get(r.platform)??r.platform;
     if (!platforms.has(r.platform)) warnings.push('第 '+r.line+' 行平台'+(r.platform?'未配置别名，按原值保留':'为空')+'。');
     if (/非国补|取消国补/.test(r.tags)) warnings.push('第 '+r.line+' 行标签存在歧义，依包含规则归入国补。');

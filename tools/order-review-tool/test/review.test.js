@@ -92,3 +92,34 @@ test('已有子节点筛选跨三种展示方式继续生效',()=>{
  const expected=rows.filter(r=>r.subsidy==='非国补'&&(r.family==='拼多多'||r.platform==='喵速达'&&r.productCode==='0002')).map(r=>r.key);
  for(const mode of ['sku','family','platform']){v.modes['非国补']=mode;assert.deepEqual(tree(rows,v).roots[1].rows.map(r=>r.key),expected);}
 });
+
+test('ERP 列名自动映射，国家补贴按完整标签识别，平台站点独立分组',async()=>{
+ const source=new ExcelJS.Workbook(),s=source.addWorksheet('模拟 ERP 导出');
+ s.addRows([
+  ['内部订单号','线上订单号','店铺名称','平台站点','标签','原始线上订单号','商品编码','商品名称'],
+  ['A','000000000000000001','模拟店','天猫国际直营','小干配,以旧换新·国家补贴,商家配','原订单1','SKU-A','示例商品'],
+  ['B','EXAMPLE-2','模拟店','考拉直营','模拟物流； 以旧换新·国家补贴 ','原订单2','SKU-A','示例商品'],
+  ['C','EXAMPLE-3','模拟店','淘宝天猫','补入库单,以旧换新·国家补贴申请中','原订单3','SKU-A','示例商品'],
+  ['D','EXAMPLE-4','模拟店','拼多多','物流方式调整','原订单4','SKU-A','示例商品'],
+  ['E','EXAMPLE-5','模拟店','未知平台','取消国补','原订单5','SKU-A','示例商品'],
+ ]);
+ const loaded=(await openWorkbook(Buffer.from(await source.xlsx.writeBuffer()))).worksheets[0];
+ const inferred=describe(loaded);
+ assert.deepEqual(inferred.mapping,{tags:4,productCode:6,productName:7,orderId:1,platform:3});
+ const data=classify(mappedRows(loaded,inferred.header,inferred.mapping),aliases);
+ assert.deepEqual(data.orders.map(r=>[r.orderId,r.platform,r.subsidy,r.family]),[
+  ['000000000000000001','天猫国际直营','国补','非拼多多'],
+  ['EXAMPLE-2','考拉直营','国补','非拼多多'],
+  ['EXAMPLE-3','淘宝天猫','非国补','非拼多多'],
+  ['EXAMPLE-4','拼多多','非国补','拼多多'],
+  ['EXAMPLE-5','未知平台','国补','非拼多多'],
+ ]);
+ assert.equal(data.warnings.filter(w=>w.includes('未配置别名')).length,1);
+ assert.equal(data.warnings.filter(w=>w.includes('歧义')).length,1);
+ const v=defaults();v.modes['国补']='platform';v.modes['非国补']='platform';
+ const m=tree(data.orders,v);
+ assert.deepEqual(m.roots.map(n=>n.children.map(c=>c.rows[0].platform)),[
+  ['天猫国际直营','考拉直营','未知平台'],['淘宝天猫','拼多多'],
+ ]);
+ assert.equal(copyText(remarkGroups(m.roots[0].children[0].rows,[])),'000000000000000001');
+});
