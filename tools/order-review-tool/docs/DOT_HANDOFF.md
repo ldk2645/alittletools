@@ -1,5 +1,5 @@
 # Dot 接手指南
-业务人员需要从本机工作簿中按补贴、平台和商品提取可直接粘贴的订单号及仓库备注。当前 Windows 下载版仍为 v0.1.0；仓库源码已完成一次真实 ERP 类型适配，最大规模性能、Windows 端验收和最终 v1.0 发布尚待完成。
+业务人员需要从本机工作簿中按补贴、平台和商品提取可直接粘贴的订单号及仓库备注。Windows 下载版 v0.1.1 已包含本次 ERP 适配；最大规模性能、第二台目标机验收和最终 v1.0 发布尚待完成。
 
 ## 从仓库运行
 克隆 ldk2645/alittletools，进入 tools/order-review-tool。使用 Node.js 20+，依次运行 npm ci、npm test、npm start，打开终端地址。从 samples/synthetic-orders.xlsx 开始，或点击界面的模拟订单按钮。回归结果见 [测试记录](TEST_REPORT.md)。重新生成样例可运行 node tools/make-sample.mjs。

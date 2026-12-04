@@ -27,3 +27,7 @@ Node.js Test Runner 共 12 项，12 项通过。test/review.test.js 可重跑。
 在 Debian / Node.js 24 执行 `npm test`，共 13 项通过。新增的虚构 Excel 回归用例覆盖 ERP 表头、完整国补标签、普通物流标签、平台分组和文本订单号复制。
 
 私下使用实际 ERP 工作簿完成本机 HTTP 上传、自动映射、导入计数、国补分类、平台分组、复制文本顺序及原文件哈希检查。真实工作簿和逐单测试记录未进入仓库。未重打包或验证 Windows EXE，未进行最大规模性能或第二台 Windows 机器验收。
+
+## v0.1.1 Windows 发布验证
+
+[GitHub Actions Windows x64 发布构建](https://github.com/ldk2645/alittletools/actions/runs/47256468184)运行 13 项回归，并对最终 EXE 执行隔离目录启动自检，覆盖解包、本机服务、共享前端模块加载和内置模拟单读取。发布附 SHA-256 校验文件；未进行第二台用户设备验收。
