@@ -6,6 +6,7 @@ export const fields = Object.keys(aliases);
 export function mappingFor(names) {
   return Object.fromEntries(fields.map(k => [k, names.findIndex(v => aliases[k].includes(v.trim()))]));
 }
+const orderFields = fields.filter(field => field !== 'exceptionType');
 function value(cell) {
   const v = cell.value;
   if (v && typeof v === 'object' && ('formula' in v || 'sharedFormula' in v)) return v.result;
@@ -39,14 +40,20 @@ export function describe(sheet) {
 }
 export function mappedRows(sheet,header,mapping) {
   const names=columns(sheet,header);
-  if (fields.some(k=>!Number.isInteger(mapping?.[k]) || mapping[k]<0 || mapping[k]>=names.length) || new Set(fields.map(k=>mapping[k])).size!==fields.length) throw fail('五个必需字段都需要映射到不同列。');
+  if (fields.some(k=>!Number.isInteger(mapping?.[k]) || mapping[k]<0 || mapping[k]>=names.length) || new Set(fields.map(k=>mapping[k])).size!==fields.length) throw fail('请将异常类型、标签、商品编码、商品名称、线上订单号和平台分别映射到不同列。');
   const rows=[], warnings=[];
-  let raw=0;
+  let raw=0, lockedRows=0;
   sheet.eachRow((row,n)=>{
     if (n<=header) return;
     raw++;
+    const exception = value(row.getCell(mapping.exceptionType + 1));
+    const types = String(exception ?? '').split(/[,，、;；|｜\r\n]/u);
+    if (types.some(type => type.trim() === '线上锁定')) {
+      lockedRows++;
+      return;
+    }
     const out={line:n}; let invalid=false;
-    for (const k of fields) {
+    for (const k of orderFields) {
       const cell=row.getCell(mapping[k]+1), v=value(cell);
       let text=String(v??'').trim();
       if (k==='productCode' || k==='orderId') {
@@ -60,5 +67,5 @@ export function mappedRows(sheet,header,mapping) {
     }
     if (!invalid) rows.push(out);
   });
-  return {rows,raw,warnings};
+  return {rows,raw,lockedRows,warnings};
 }

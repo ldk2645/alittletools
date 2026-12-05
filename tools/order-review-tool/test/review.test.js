@@ -20,7 +20,7 @@ const input=mappedRows(sheet,1,info.mapping), data=classify(input,aliases), rows
 const id=(...parts)=>JSON.stringify(parts);
 const rule=(id,remark,productCodes=[],platforms=[])=>({id,name:id,remark,enabled:true,conditions:{productCodes,platforms}});
 test('原始、有效、去重计数与模拟 Excel 一致，文本号完整',()=>{
- assert.equal(data.raw,9);assert.equal(data.valid,9);assert.equal(data.duplicates,1);assert.equal(rows.length,8);
+ assert.equal(data.raw,10);assert.equal(data.lockedRows,1);assert.equal(data.valid,9);assert.equal(data.duplicates,1);assert.equal(rows.length,8);
  assert.equal(rows[0].orderId,'000000000000000001');assert.equal(rows[0].productCode,'0001');
  assert.equal(rows.filter(r=>r.orderId.endsWith('004')).length,2);
  assert.equal(rows.filter(r=>r.subsidy==='国补').length,3);assert.equal(rows.filter(r=>r.family==='拼多多').length,1);
@@ -96,7 +96,7 @@ test('已有子节点筛选跨三种展示方式继续生效',()=>{
 test('ERP 列名自动映射，国家补贴按完整标签识别，平台站点独立分组',async()=>{
  const source=new ExcelJS.Workbook(),s=source.addWorksheet('模拟 ERP 导出');
  s.addRows([
-  ['内部订单号','线上订单号','店铺名称','平台站点','标签','原始线上订单号','商品编码','商品名称'],
+  ['内部订单号','线上订单号','店铺名称','平台站点','标签','原始线上订单号','商品编码','商品名称','异常类型'],
   ['A','000000000000000001','模拟店','天猫国际直营','小干配,以旧换新·国家补贴,商家配','原订单1','SKU-A','示例商品'],
   ['B','EXAMPLE-2','模拟店','考拉直营','模拟物流； 以旧换新·国家补贴 ','原订单2','SKU-A','示例商品'],
   ['C','EXAMPLE-3','模拟店','淘宝天猫','补入库单,以旧换新·国家补贴申请中','原订单3','SKU-A','示例商品'],
@@ -105,7 +105,7 @@ test('ERP 列名自动映射，国家补贴按完整标签识别，平台站点�
  ]);
  const loaded=(await openWorkbook(Buffer.from(await source.xlsx.writeBuffer()))).worksheets[0];
  const inferred=describe(loaded);
- assert.deepEqual(inferred.mapping,{tags:4,productCode:6,productName:7,orderId:1,platform:3});
+ assert.deepEqual(inferred.mapping,{tags:4,productCode:6,productName:7,orderId:1,platform:3,exceptionType:8});
  const data=classify(mappedRows(loaded,inferred.header,inferred.mapping),aliases);
  assert.deepEqual(data.orders.map(r=>[r.orderId,r.platform,r.subsidy,r.family]),[
   ['000000000000000001','天猫国际直营','国补','非拼多多'],
@@ -122,4 +122,28 @@ test('ERP 列名自动映射，国家补贴按完整标签识别，平台站点�
   ['天猫国际直营','考拉直营','未知平台'],['淘宝天猫','拼多多'],
  ]);
  assert.equal(copyText(remarkGroups(m.roots[0].children[0].rows,[])),'000000000000000001');
+});
+
+test('首轮排除只看异常类型的完整项，在标识校验、分类及去重前生效',()=>{
+ const s=new ExcelJS.Workbook().addWorksheet('模拟首筛');
+ s.addRows([['标签','商品编码','商品名称','线上订单号','平台','异常类型'],
+   ['国补','01','甲','001','京东','特殊单； 线上锁定 '],
+   ['','01','甲','001','喵速达',''],
+   ['国补','02','乙',1234567890123456,'未知平台','线上锁定'],
+   ['线上锁定','03','丙','003','拼多多','锁定订单'],
+   ['国补','04','丁','004','京东','已解除线上锁定'],
+   ['','05','戊','005','京东','特殊单']]);
+ const map=describe(s).mapping;
+ const result=classify(mappedRows(s,1,map),aliases);
+ assert.deepEqual([result.raw,result.lockedRows,result.valid,result.duplicates],[6,2,4,0]);
+ assert.deepEqual(result.orders.map(r=>r.orderId),['001','003','004','005']);
+ assert.deepEqual(result.orders[0].platforms,['喵速达']);assert.equal(result.warnings.length,0);
+ assert.deepEqual(tree(result.orders,defaults()).roots.map(n=>n.rows.length),[1,3]);
+ assert.throws(()=>mappedRows(s,1,{...map,exceptionType:-1}),/异常类型/);
+});
+test('全表锁定时筛选与复制输入为空，原工作表保留',()=>{
+ const s=new ExcelJS.Workbook().addWorksheet('首筛');s.addRows([info.names,['国补','01','样品','001','京东','线上锁定']]);
+ const result=classify(mappedRows(s,1,describe(s).mapping),aliases);
+ assert.equal(result.lockedRows,1);assert.equal(result.orders.length,0);
+ assert.equal(copyText(remarkGroups(result.orders,[])),'');assert.equal(s.getCell('F2').text,'线上锁定');
 });

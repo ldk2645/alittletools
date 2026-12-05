@@ -3,7 +3,7 @@ function isSubsidized(tags) {
   return tags.includes('国补') || tags.split(/[,，;；\r\n]/u).some(tag=>tag.trim()===erpSubsidyTag);
 }
 
-export function classify({rows,raw,warnings:initial},aliases) {
+export function classify({rows,raw,lockedRows=0,warnings:initial},aliases) {
   const warnings=[...initial], unique=new Map(), seenIds=new Map(), names=new Map();
   const platforms=new Map(Object.entries(aliases).flatMap(([p,values])=>[p,...values].map(v=>[v,p])));
   for (const r of rows) {
@@ -21,5 +21,5 @@ export function classify({rows,raw,warnings:initial},aliases) {
     else if (!unique.get(key).platforms.includes(platform)) unique.get(key).platforms.push(platform);
   }
   for (const [code,set] of names) if (set.size>1) warnings.push('商品 '+code+' 有多个名称：'+[...set].join(' / '));
-  return {raw,valid:rows.length,duplicates:rows.length-unique.size,orders:[...unique.values()],warnings};
+  return {raw,lockedRows,valid:rows.length,duplicates:rows.length-unique.size,orders:[...unique.values()],warnings};
 }

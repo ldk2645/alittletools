@@ -75,7 +75,7 @@ function render(){
  const details=$('issues').querySelector('div');details.replaceChildren();for(const msg of issues)details.append(el('p',msg));
  $('tree').replaceChildren(...model.roots.map(renderNode));const id=$('presets').value;$('presets').replaceChildren(new Option('选择方案',''),...docs.presets.value.map(p=>new Option(p.name,p.id)));$('presets').value=docs.presets.value.some(p=>p.id===id)?id:'';
 }
-const fields={tags:'标签',productCode:'商品编码',productName:'商品名称',orderId:'线上订单号',platform:'平台'};
+const fields={tags:'标签',productCode:'商品编码',productName:'商品名称',orderId:'线上订单号',platform:'平台',exceptionType:'异常类型'};
 function drawMap(info){
  mapping={...info.mapping};$('columns').replaceChildren();for(const [k,title] of Object.entries(fields)){
    const s=select([['-1','请选择列'],...info.names.map((name,i)=>[String(i),(i+1)+' · '+(name||'空表头')])],String(mapping[k]));s.onchange=()=>{mapping[k]=Number(s.value);};$('columns').append(label(title+' ',s));
@@ -85,11 +85,11 @@ function context(){return {token:book.token,sheet:Number($('sheet').value),heade
 function resetData(){data=empty();temp.clear();choices.clear();}
 async function readOrders(){
  const result=await api('orders','POST',{...context(),mapping});resetData();data=result;
- $('fileName').textContent=book.name+' · 原始 '+data.raw+' 行 · 有效 '+data.valid+' 行 · 去重 '+data.duplicates+' 行 · '+data.orders.length+' 单';render();
+ $('fileName').textContent=book.name+' · 原始 '+data.raw+' 行 · 首轮排除线上锁定 '+data.lockedRows+' 行 · 有效 '+data.valid+' 行 · 去重 '+data.duplicates+' 行 · '+data.orders.length+' 单';render();
 }
 async function chooseSheet(){
  resetData();render();const info=book.sheets[Number($('sheet').value)];$('headerRow').value=info.header;drawMap(info);$('fileName').textContent=book.name+' · 请检查字段映射';
- if(Object.values(mapping).every(i=>i>=0))await readOrders();else notify('未识别全部字段，请选择表头及列映射。');
+ if(Object.values(mapping).every(i=>i>=0))await readOrders();else notify('未识别全部字段，请检查表头并映射缺少的列（含异常类型）。');
 }
 async function load(file){
  const form=new FormData();if(file)form.append('file',file);
@@ -99,7 +99,7 @@ async function load(file){
 }
 async function locked(fn){if(busy)return;busy=true;document.querySelector('main').inert=true;try{await fn();}finally{busy=false;document.querySelector('main').inert=false;}}
 function on(id,fn){$(id).onclick=()=>safe(fn);}
-on('manage',()=>manage());on('help',()=>modal('使用帮助').append(el('p','选择 Excel 后核对工作表和五个字段。先用全局筛选限定范围，再在分类内分组或筛选。节点数量为当前可见 / 进入节点的单数。点击商品展开订单号。备注冲突需先确认，收起节点仍可复制全部可见订单。')));
+on('manage',()=>manage());on('help',()=>modal('使用帮助').append(el('p','选择 Excel 后核对工作表和六个字段。系统先从异常类型中排除线上锁定，再分类。可用全局筛选限定范围，再在分类内分组或筛选。节点数量为当前可见 / 进入节点的单数。点击商品展开订单号。备注冲突需先确认，收起节点仍可复制全部可见订单。')));
 on('closeDialog',()=>$('dialog').close());on('upload',()=>$('file').click());on('sample',()=>locked(()=>load()));
 $('file').onchange=()=>safe(async()=>{const f=$('file').files[0];$('file').value='';if(f)await locked(()=>load(f));});
 const drop=document.querySelector('.import');drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag');};drop.ondragleave=()=>drop.classList.remove('drag');

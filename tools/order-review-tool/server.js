@@ -22,7 +22,7 @@ app.use((req,res,next)=>{
   res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"});next();
 });
 app.use(express.json({limit:'4mb'}));
-app.get('/api/health',(_,res)=>res.json({app:'order-review-tool',pid:process.pid,instanceId:process.env.ORDER_REVIEW_INSTANCE_ID||'',version:'0.1.1'}));
+app.get('/api/health',(_,res)=>res.json({app:'order-review-tool',pid:process.pid,instanceId:process.env.ORDER_REVIEW_INSTANCE_ID||'',version:'0.1.2'}));
 for(const [key,s] of stores){
   app.get('/api/'+key,async(_,res)=>res.json(await s.get()));
   app.put('/api/'+key,async(req,res)=>res.json(await s.put(req.body.revision,req.body.value)));

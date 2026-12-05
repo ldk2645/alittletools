@@ -15,8 +15,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Excel 审单工作台")]
 [assembly: AssemblyProduct("Excel 审单工作台")]
-[assembly: AssemblyVersion("0.1.1.0")]
-[assembly: AssemblyFileVersion("0.1.1.0")]
+[assembly: AssemblyVersion("0.1.2.0")]
+[assembly: AssemblyFileVersion("0.1.2.0")]
 
 internal static class Program {
     internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
@@ -91,7 +91,7 @@ internal sealed class Bundle {
     private void Log(string filename, string value) { if (value == null) return; lock (logGate) File.AppendAllText(Path.Combine(Logs, filename), value + Environment.NewLine, Encoding.UTF8); }
     private void Extract(CancellationToken cancel) {
         string cache = Path.Combine(DataRoot, "releases"); Directory.CreateDirectory(cache);
-        string release = Path.Combine(cache, "0.1.1-" + BuildInfo.Id);
+        string release = Path.Combine(cache, "0.1.2-" + BuildInfo.Id);
         appRoot = Path.Combine(release, "app");
         if (File.Exists(Path.Combine(release, ".ready")) && File.Exists(Path.Combine(release, "node.exe"))) return;
         string staging = Path.Combine(cache, ".extract-" + Guid.NewGuid().ToString("N"));
@@ -183,9 +183,9 @@ internal sealed class Bundle {
     internal Dictionary<string, object> VerifyWorkflow() {
         foreach (string module in new string[] { "filter-engine", "group-engine", "remark-engine" }) Http(Url + "/engine/" + module + ".js", null);
         var sample = Api("/api/sample", new { });
-        var orders = Api("/api/orders", new { token = sample["token"], sheet = 0, header = 1, mapping = new { tags = 0, productCode = 1, productName = 2, orderId = 3, platform = 4 } });
-        if (((System.Collections.IList)orders["orders"]).Count == 0) throw new Exception("示例读取失败");
-        return new Dictionary<string, object> { { "version", "0.1.1" }, { "sample", "passed" } };
+        var orders = Api("/api/orders", new { token = sample["token"], sheet = 0, header = 1, mapping = new { tags = 0, productCode = 1, productName = 2, orderId = 3, platform = 4, exceptionType = 5 } });
+        if (Convert.ToInt32(orders["lockedRows"]) != 1 || ((System.Collections.IList)orders["orders"]).Count != 8) throw new Exception("示例读取失败");
+        return new Dictionary<string, object> { { "version", "0.1.2" }, { "sample", "passed" } };
     }
 }
 
@@ -224,7 +224,7 @@ internal sealed class ManagerForm : Form {
         try {
             await Task.Run(() => bundle.Start(cancellation.Token));
             if (closing) return;
-            status.Text = "服务运行中 · v0.1.1"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
+            status.Text = "服务运行中 · v0.1.2"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
             toggle.Text = "停止服务"; toggle.Enabled = true; browser.Enabled = true; if (autoOpen) OpenBrowser();
             if (windowTest) {
                 File.WriteAllText(Path.Combine(bundle.DataRoot, "window-test.json"), Program.Serialize(new { passed = true, shown = Visible, handleCreated = IsHandleCreated, browserEnabled = browser.Enabled, stopEnabled = toggle.Enabled, url = bundle.Url }), Encoding.UTF8);
