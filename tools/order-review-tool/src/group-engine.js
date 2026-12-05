@@ -1,5 +1,5 @@
 import {filterRows,absentOptions} from './filter-engine.js';
-export const defaults=()=>({global:{},local:{},modes:{'国补':'sku','非国补':'family'},expanded:{},collection:[]});
+export const defaults=()=>({global:{},local:{},modes:{'国补':'sku','非国补':'family'},expanded:{},collections:{}});
 export const modes={sku:'直接按商品编码',family:'拼多多 / 非拼多多 → 商品编码',platform:'具体平台 → 商品编码'};
 export function partition(rows,field) {
   const groups=new Map();

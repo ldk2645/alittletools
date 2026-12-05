@@ -1,10 +1,15 @@
 import {$, btn, el, modal, notify} from './dom.js';
 import {copyText} from '/engine/remark-engine.js';
 
-export function pickCodes(orders, selected, save) {
-  const body = modal('选择汇集编码'), draft = new Set(selected), names = new Map();
+export function scopeTitle(node) {
+  const [subsidy] = JSON.parse(node.id);
+  return node.kind === 'class' ? node.title : subsidy+'订单 / '+node.title;
+}
+
+export function pickCodes(node, selected, legacy, save) {
+  const body = modal(scopeTitle(node)+' · 选择汇集编码'), draft = new Set(selected), names = new Map();
   for (const code of selected) names.set(code, new Set());
-  for (const row of orders) {
+  for (const row of node.rows) {
     if (!names.has(row.productCode)) names.set(row.productCode, new Set());
     names.get(row.productCode).add(row.productName);
   }
@@ -31,20 +36,34 @@ export function pickCodes(orders, selected, save) {
   }
   bar.append(btn('勾选匹配项',()=>{for(const [code] of matches)draft.add(code);draw();}),
     btn('取消匹配项',()=>{for(const [code] of matches)draft.delete(code);draw();}),count);
+  const previous=legacy.filter(code=>names.get(code)?.size);
+  if(previous.length)bar.append(btn('勾选本节点匹配的旧版编码',()=>{
+    for(const code of previous)draft.add(code);
+    draw();
+  }));
   search.oninput=()=>{limit=100;draw();}; form.append(search,bar,list,more,commit);body.append(form);draw();search.focus();
 }
 
-export function renderCollection(result, codes, select, clear, copy) {
-  const box=$('collection'), head=el('div',undefined,'bar'), actions=el('div',undefined,'actions');
-  head.append(el('h2','商品编码汇集'),actions);actions.append(btn('选择编码',select));
-  const wasOpen=box.querySelector('details')?.open ?? true;
-  box.replaceChildren(head);
-  if(!codes.length) return;
-  const copyCodes=btn('复制所选编码',async()=>{await navigator.clipboard.writeText(codes.join('\n'));notify('已复制 '+codes.length+' 个编码');});
-  actions.append(copyCodes,btn('清空汇集',clear));
-  const details=el('details');details.open=wasOpen;
-  details.append(el('summary','已选 '+codes.length+' 个编码 · 当前匹配 '+result.active+' 个 · '+result.items+' 条商品明细 · '+result.orders+' 个订单号'));
-  const chips=el('p',codes.join('、'),'codes');details.append(chips);
+const folded = new Set();
+export function renderCollection(node, result, codes, clear, copy) {
+  const box=el('div',undefined,'collection');
+  const details=el('details');details.open=!folded.has(node.id);
+  details.ontoggle=()=>{
+    if(!details.isConnected)return;
+    if(details.open)folded.delete(node.id);else folded.add(node.id);
+  };
+  const title=scopeTitle(node)+' · 编码汇集';
+  const summary=el('summary',title);
+  summary.append(el('span',result.orders+' 个订单号','count'));
+  details.append(summary);
+  details.append(el('p','已选 '+codes.length+' 个编码 · 当前匹配 '+result.activeCodes.length+' 个 · '+result.items+' 条商品明细','collection-counts'));
+  const actions=el('div',undefined,'actions');
+  const copyCodes=btn('复制匹配编码',async()=>{
+    await navigator.clipboard.writeText(result.activeCodes.join('\n'));notify('已复制 '+result.activeCodes.length+' 个编码');
+  });
+  copyCodes.disabled=!result.activeCodes.length;
+  actions.append(copyCodes,btn('清空本节点汇集',clear));
+  const chips=el('p',codes.join('、'),'codes');details.append(chips,actions);
   if(result.blocked){
     details.append(el('p',result.blocked,'warn'));
   }else if(result.orders){
@@ -54,5 +73,5 @@ export function renderCollection(result, codes, select, clear, copy) {
     buttons.append(btn('复制汇集订单及备注',()=>copy(result.groups),'primary'),btn('仅复制汇集订单号',()=>copy(result.groups,false)));
     details.append(area,buttons);
   }else details.append(el('p','当前筛选范围内没有这些编码的订单。','empty'));
-  box.append(details);
+  box.append(details);return box;
 }

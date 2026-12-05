@@ -24,3 +24,9 @@ Windows x64 使用 npm run build:exe，脚本收集运行时、源代码、依�
 
 ## v0.2.0
 public/preset-controls.js 管理方案表单和选择状态；public/collection-panel.js 提供编码选择和汇集视图；src/collection.js 先取当前可见商品明细，再按最终备注分块并合并重复订单号。旧版方案缺少 collection 字段时按空选处理。缩放值由浏览器保存，独立于业务方案。
+
+## v0.2.1 节点内编码汇集
+
+`view.collections` 以分组引擎的稳定节点 ID 为键。分类键包含国补状态，分支键还包含分组方式和平台值。渲染商品行时显式传递直属父节点。选择器从节点的可见明细取候选，并保留该节点之前勾选但当前无匹配的编码，供用户移除。预览和复制从同一个 `collectOrders(node, view, …)` 结果读取。每次筛选或切换分组后重新计算。
+
+读取旧视图和方案时保留可选的 `collection` 数组。选择器提供按当前节点匹配的导入按钮。保存、清空某个节点的清单只更新对应的 `collections` 键。回归入口为 `test/collection.test.js`。

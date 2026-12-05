@@ -19,7 +19,7 @@ export function presetControls(getList, getView, save, apply) {
     name.required = true;
     name.value = existing?.name || '';
     name.placeholder = '例如：京东国补复核';
-    const hint = el('p', '保存当前筛选、分组、展开状态和已选的汇集编码。');
+    const hint = el('p', '保存当前筛选、分组、展开状态和各节点各自选中的汇集编码。');
     const error = el('p', '', 'warn'); error.hidden = true; error.setAttribute('role','alert');
     const submit = el('button', existing ? '保存修改' : '创建方案', 'primary');
     submit.type = 'submit';

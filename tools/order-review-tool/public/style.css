@@ -9,8 +9,8 @@ header{gap:.75rem;flex-wrap:wrap}.zoom-control{display:flex;align-items:center;g
 #columns label{display:grid;gap:.25rem}select,input,.node-tools,.toggle,.actions,textarea{max-width:100%;min-width:0}
 .node-head,.node-tools,.actions,.toggle,.codes,#fileName{overflow-wrap:anywhere}
 button{white-space:normal}.node-tools button[aria-pressed="true"]{background:#e8f3ec;border-color:#84ad91}
-#collection details{margin-top:.7rem}#collection summary{cursor:pointer;color:#305b3c}
-#collection .codes{margin:.5rem 0;color:#536458;font-family:Consolas,monospace}
-#collection textarea{display:block;width:100%;margin:.6rem 0;padding:.5rem;border:1px solid #cedbd1;border-radius:6px;resize:vertical;font:.95rem/1.5 Consolas,monospace}
+.collection{margin:.15rem .85rem .8rem;padding:.65rem .85rem;border-left:3px solid #55916b;background:#f4f8f5;border-radius:5px}.collection-counts{margin-top:.4rem}.collection .warn{margin-top:.5rem}.collection summary{overflow-wrap:anywhere;cursor:pointer;font-weight:600;color:#305b3c}
+.collection .codes{margin:.5rem 0;color:#536458;font-family:Consolas,monospace}
+.collection textarea{display:block;width:100%;margin:.6rem 0;padding:.5rem;border:1px solid #cedbd1;border-radius:6px;resize:vertical;font:.95rem/1.5 Consolas,monospace}
 #dialog{width:min(42rem,96vw);padding:1.2rem;overflow:auto}
 @media(max-width:650px){header nav{width:100%}.node-tools{flex:1 1 100%}.node{margin-left:4px}.node-tools select{max-width:90vw}.options label{overflow-wrap:anywhere}}

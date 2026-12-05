@@ -1,5 +1,5 @@
-import {collectOrders} from '/engine/collection.js';
-import {pickCodes,renderCollection} from './collection-panel.js';
+import {collectOrders,nodeCodes,setNodeCodes} from '/engine/collection.js';
+import {pickCodes,renderCollection,scopeTitle} from './collection-panel.js';
 import {presetControls} from './preset-controls.js';
 import {defaults,tree} from '/engine/group-engine.js';
 import {remarkGroups,copyText} from '/engine/remark-engine.js';
@@ -51,13 +51,14 @@ function noteBlock(n,g){
  }else actions.append(btn('复制订单号及备注',()=>copy([g]),'primary'),btn('仅复制订单号',()=>copy([g],false)),btn('编辑备注',()=>noteEditor(n,g.rows,g.remark)));
  return b;
 }
-const currentCodes=()=>view().collection || [];
-const setCodes=codes=>change(v=>{v.collection=codes;});
+function saveCodes(node,codes){
+ return change(v=>{setNodeCodes(v,node,codes);if(codes.length)v.expanded[node.id]=true;});
+}
 async function copyCode(code){
  await navigator.clipboard.writeText(code);
  notify('已复制商品编码 '+code);
 }
-function renderNode(n){
+function renderNode(n,parent,parentCodes){
  const root=n.kind==='class',sku=n.kind==='sku',card=el('div',undefined,root?'root':'node'),head=el('div',undefined,'node-head'),tools=el('div',undefined,'node-tools');
  const {opened,toggle}=disclosure(n.id,n.title,n.rows.length+' / '+n.source.length+' 单',!sku);
  if(sku)toggle.append(el('span',[...new Set(n.rows.map(r=>r.productName))].join(' / '),'product-name'));
@@ -71,13 +72,36 @@ function renderNode(n){
  }
  if(root)tools.append(groupControl(view().modes[JSON.parse(n.id)[0]],value=>change(v=>{v.modes[JSON.parse(n.id)[0]]=value;})));
  tools.append(btn('复制可见结果',()=>copy(leaves(n))));
+ let selected;
+ if(!sku){
+   const codes=nodeCodes(view(),n);
+   selected=new Set(codes);
+   const select=()=>pickCodes(n,codes,view().collection || [],next=>saveCodes(n,next));
+   const openPicker=btn(codes.length?'编码汇集（'+codes.length+'）':'编码汇集',select);
+   openPicker.title='选择要在「'+scopeTitle(n)+'」汇集的商品编码';
+   openPicker.disabled=!n.rows.length && !codes.length;
+   tools.append(openPicker);
+   if(codes.length){
+     if(opened){
+       const result=collectOrders(n,view(),docs.rules.value,temp,choices);
+       card.append(renderCollection(n,result,codes,()=>saveCodes(n,[]),copy));
+     }else{
+       tools.append(btn('复制汇集订单及备注',()=>{
+         const result=collectOrders(n,view(),docs.rules.value,temp,choices);
+         if(result.blocked)throw Error(result.blocked);
+         return copy(result.groups);
+       }));
+     }
+   }
+ }
  if(sku){
-   const checked=selectedCodes.has(n.title);
-   const add=btn(checked?'移出汇集':'加入汇集',()=>setCodes(checked?currentCodes().filter(c=>c!==n.title):[...currentCodes(),n.title]));
+   const checked=parentCodes.has(n.title);
+   const add=btn(checked?'移出汇集':'加入汇集',()=>saveCodes(parent,checked?nodeCodes(view(),parent).filter(c=>c!==n.title):[...nodeCodes(view(),parent),n.title]));
+   add.title=(checked?'从「':'加入「')+scopeTitle(parent)+(checked?'」移出此编码':'」的编码汇集');
    add.setAttribute('aria-pressed',String(checked));
    tools.append(btn('复制编码',()=>copyCode(n.title)),add,btn('添加备注',()=>noteEditor(n,n.rows)));
  }
- if(opened){if(sku)card.append(...groups(n.rows).map(g=>noteBlock(n,g)));else{for(const child of n.children)card.append(renderNode(child));if(!n.children.length)card.append(el('p','当前没有符合条件的订单','empty'));}}
+ if(opened){if(sku)card.append(...groups(n.rows).map(g=>noteBlock(n,g)));else{for(const child of n.children)card.append(renderNode(child,n,selected));if(!n.children.length)card.append(el('p','当前没有符合条件的订单','empty'));}}
  return card;
 }
 function render(){
@@ -87,11 +111,7 @@ function render(){
  $('stats').replaceChildren(...stats.map(([k,v])=>{const d=el('div',k);d.append(el('strong',String(v)));return d;}));
  $('issues').hidden=!issues.length;$('issues').querySelector('summary').textContent='查看 '+issues.length+' 条异常与筛选提示'+(model.warnings.length?' · '+model.warnings[0]:'');
  const details=$('issues').querySelector('div');details.replaceChildren();for(const msg of issues)details.append(el('p',msg));
- const codes=currentCodes();
- selectedCodes=new Set(codes);
- const collection=collectOrders(model.rows,codes,docs.rules.value,temp,choices);
- renderCollection(collection,codes,()=>pickCodes(model.rows,codes,setCodes),()=>setCodes([]),copy);
- $('tree').replaceChildren(...model.roots.map(renderNode));renderPresets();
+ $('tree').replaceChildren(...model.roots.map(n=>renderNode(n)));renderPresets();
 }
 const fields={tags:'标签',productCode:'商品编码',productName:'商品名称',orderId:'线上订单号',platform:'平台',exceptionType:'异常类型'};
 function drawMap(info){
@@ -117,16 +137,15 @@ async function load(file){
 }
 async function locked(fn){if(busy)return;busy=true;document.querySelector('main').inert=true;try{await fn();}finally{busy=false;document.querySelector('main').inert=false;}}
 function on(id,fn){$(id).onclick=()=>safe(fn);}
-on('manage',()=>manage());on('help',()=>modal('使用帮助').append(el('p','选择 Excel 后核对工作表和六个字段。系统先从异常类型中排除线上锁定，再分类。可用全局筛选限定范围，再在分类内分组或筛选。节点数量为当前可见 / 进入节点的单数。点击商品展开订单号。备注冲突需先确认，收起节点仍可复制全部可见订单。')));
+on('manage',()=>manage());on('help',()=>modal('使用帮助').append(el('p','选择 Excel 后核对工作表和六个字段。系统先从异常类型中排除线上锁定，再分类。可用全局筛选限定范围，再在分类内分组或筛选。节点数量为当前可见 / 进入节点的单数。在分类或平台栏点「编码汇集」可汇集该节点当前可见订单。商品行的「加入汇集」加入其直属节点。点击商品展开订单号。备注冲突需先确认，收起节点仍可复制全部可见订单。')));
 on('closeDialog',()=>$('dialog').close());on('upload',()=>$('file').click());on('sample',()=>locked(()=>load()));
 $('file').onchange=()=>safe(async()=>{const f=$('file').files[0];$('file').value='';if(f)await locked(()=>load(f));});
 const drop=document.querySelector('.import');drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag');};drop.ondragleave=()=>drop.classList.remove('drag');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');if(e.dataTransfer.files[0])safe(()=>locked(()=>load(e.dataTransfer.files[0])));};
 $('sheet').onchange=()=>safe(()=>locked(chooseSheet));$('headerRow').onchange=()=>safe(()=>locked(async()=>{resetData();render();$('fileName').textContent=book.name+' · 待读取';drawMap(await api('columns','POST',context()));}));on('applyMap',()=>locked(readOrders));
 on('clear',async()=>{if(book)await api('clear','POST',{token:book.token});book=null;resetData();$('mapping').hidden=true;$('fileName').textContent='拖入 .xlsx，或选择本机文件';render();});
-on('reset',async()=>{if(confirm('恢复默认筛选、分组和展开状态？常用方案与永久备注会保留。'))await save('view',defaults());});
+on('reset',async()=>{if(confirm('恢复默认筛选、分组、展开状态并清空当前视图的编码汇集？常用方案与永久备注会保留。'))await save('view',defaults());});
 for(const [id,opened] of [['expand',true],['collapse',false]])on(id,()=>change(v=>{function walk(n){v.expanded[n.id]=opened;if(n.kind==='sku')for(const g of groups(n.rows))v.expanded[blockId(n,g)]=opened;n.children.forEach(walk);}model.roots.forEach(walk);}));
-let selectedCodes=new Set();
 const renderPresets=presetControls(()=>docs.presets.value,view,v=>save('presets',v),v=>save('view',v));
 const zoom=$('zoom');
 function applyZoom(value){
