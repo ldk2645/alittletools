@@ -21,3 +21,6 @@ Windows x64 使用 npm run build:exe，脚本收集运行时、源代码、依�
 
 ## v0.1.2 更新
 第六个字段为异常类型。mappedRows 按行首先检查线上锁定，返回 lockedRows，后续引擎仅处理其余有效记录。检查页上原始行、首轮排除、有效行及去重数；可用带锁定行的内置模拟表重跑。
+
+## v0.2.0
+public/preset-controls.js 管理方案表单和选择状态；public/collection-panel.js 提供编码选择和汇集视图；src/collection.js 先取当前可见商品明细，再按最终备注分块并合并重复订单号。旧版方案缺少 collection 字段时按空选处理。缩放值由浏览器保存，独立于业务方案。

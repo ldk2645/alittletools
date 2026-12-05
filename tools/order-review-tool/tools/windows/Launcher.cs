@@ -15,8 +15,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Excel 审单工作台")]
 [assembly: AssemblyProduct("Excel 审单工作台")]
-[assembly: AssemblyVersion("0.1.2.0")]
-[assembly: AssemblyFileVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 internal static class Program {
     internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
@@ -30,6 +30,8 @@ internal static class Program {
         bool noBrowser = Array.IndexOf(args, "--no-browser") >= 0;
         bool windowTest = Array.IndexOf(args, "--window-test") >= 0;
         string dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OrderReviewTool");
+        string portable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "审单工作台数据");
+        if (Directory.Exists(portable)) dataRoot = portable;
         int port = 4197;
         for (int i = 0; i + 1 < args.Length; i++) {
             if (args[i] == "--data-dir") dataRoot = Path.GetFullPath(args[++i]);
@@ -91,7 +93,7 @@ internal sealed class Bundle {
     private void Log(string filename, string value) { if (value == null) return; lock (logGate) File.AppendAllText(Path.Combine(Logs, filename), value + Environment.NewLine, Encoding.UTF8); }
     private void Extract(CancellationToken cancel) {
         string cache = Path.Combine(DataRoot, "releases"); Directory.CreateDirectory(cache);
-        string release = Path.Combine(cache, "0.1.2-" + BuildInfo.Id);
+        string release = Path.Combine(cache, "0.2.0-" + BuildInfo.Id);
         appRoot = Path.Combine(release, "app");
         if (File.Exists(Path.Combine(release, ".ready")) && File.Exists(Path.Combine(release, "node.exe"))) return;
         string staging = Path.Combine(cache, ".extract-" + Guid.NewGuid().ToString("N"));
@@ -181,11 +183,11 @@ internal sealed class Bundle {
     }
     private Dictionary<string, object> Api(string route, object body) { return Program.Parse(Encoding.UTF8.GetString(Http(Url + route, body))); }
     internal Dictionary<string, object> VerifyWorkflow() {
-        foreach (string module in new string[] { "filter-engine", "group-engine", "remark-engine" }) Http(Url + "/engine/" + module + ".js", null);
+        foreach (string module in new string[] { "filter-engine", "group-engine", "remark-engine", "collection" }) Http(Url + "/engine/" + module + ".js", null);
         var sample = Api("/api/sample", new { });
         var orders = Api("/api/orders", new { token = sample["token"], sheet = 0, header = 1, mapping = new { tags = 0, productCode = 1, productName = 2, orderId = 3, platform = 4, exceptionType = 5 } });
         if (Convert.ToInt32(orders["lockedRows"]) != 1 || ((System.Collections.IList)orders["orders"]).Count != 8) throw new Exception("示例读取失败");
-        return new Dictionary<string, object> { { "version", "0.1.2" }, { "sample", "passed" } };
+        return new Dictionary<string, object> { { "version", "0.2.0" }, { "sample", "passed" } };
     }
 }
 
@@ -201,17 +203,37 @@ internal sealed class ManagerForm : Form {
     private readonly bool windowTest;
     internal ManagerForm(Bundle bundle, bool autoOpen, bool windowTest = false) {
         this.windowTest = windowTest;
-        this.bundle = bundle; Text = "Excel 审单工作台"; ClientSize = new Size(540, 290); StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; Font = new Font("Microsoft YaHei UI", 10F); BackColor = Color.FromArgb(245, 249, 249);
+        this.bundle = bundle;
+        Text = "Excel 审单工作台";
+        StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = true;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
+        MinimumSize = new Size(Math.Min(440,screen.Width), Math.Min(300,screen.Height));
+        ClientSize = new Size(Math.Min(920,screen.Width * 2 / 3), Math.Min(500,screen.Height * 2 / 3));
+        Font = new Font("Microsoft YaHei UI", 12F);
+        BackColor = Color.FromArgb(245, 249, 249);
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        Controls.Add(new Label { Text = "Excel 审单工作台", Font = new Font(Font.FontFamily, 19F, FontStyle.Bold), Location = new Point(25, 22), AutoSize = true, ForeColor = Color.FromArgb(24, 51, 61) });
-        Controls.Add(new Label { Text = "订单筛选 · 动态分组 · 备注复制", Location = new Point(28, 66), AutoSize = true, ForeColor = Color.FromArgb(98, 121, 128) });
-        status.SetBounds(28, 108, 480, 25); status.Text = "正在准备内置运行环境…"; Controls.Add(status);
-        address.SetBounds(28, 139, 480, 24); address.LinkColor = Color.FromArgb(33, 115, 70); address.LinkClicked += (s, e) => OpenBrowser(); Controls.Add(address);
-        browser.SetBounds(28, 182, 180, 40); browser.Text = "打开工作台"; browser.BackColor = Color.FromArgb(33, 115, 70); browser.ForeColor = Color.White; browser.FlatStyle = FlatStyle.Flat; browser.FlatAppearance.BorderSize = 0; browser.Enabled = false; browser.Click += (s, e) => OpenBrowser(); Controls.Add(browser);
-        toggle.SetBounds(220, 182, 130, 40); toggle.Text = "启动中…"; toggle.Enabled = false; toggle.Click += (s, e) => { if (bundle.Running) { bundle.Stop(); SetStopped(); } else BeginStart(true); }; Controls.Add(toggle);
-        var logs = new Button { Text = "查看日志", Location = new Point(362, 182), Size = new Size(140, 40) }; logs.Click += (s, e) => Program.Open(bundle.Logs); Controls.Add(logs);
-        Controls.Add(new Label { Text = "保留此窗口即可继续使用；关闭窗口会停止本机服务。", Location = new Point(28, 244), AutoSize = true, Font = new Font(Font.FontFamily, 9F), ForeColor = Color.FromArgb(115, 132, 139) });
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(24), ColumnCount = 1, RowCount = 6, AutoScroll = true };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100F));
+        for (int i = 0; i < 4; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent,100F));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        Controls.Add(layout);
+        layout.Controls.Add(new Label { Text = Text, AutoSize = true, Font = new Font(Font.FontFamily,20F,FontStyle.Bold), ForeColor = Color.FromArgb(24,51,61) },0,0);
+        layout.Controls.Add(new Label { Text = "订单筛选 · 动态分组 · 商品汇集", AutoSize = true, Margin = new Padding(3,6,3,18) },0,1);
+        status.Text = "正在准备内置运行环境…"; status.AutoSize = true; status.Dock = DockStyle.Fill; layout.Controls.Add(status,0,2);
+        address.AutoSize = true; address.LinkColor = Color.FromArgb(33,115,70);
+        address.LinkClicked += (s,e) => OpenBrowser(); layout.Controls.Add(address,0,3);
+        var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, WrapContents = true, Padding = new Padding(0,10,0,0) };
+        layout.Controls.Add(buttons,0,4);
+        browser.Text = "打开工作台"; browser.BackColor = Color.FromArgb(33,115,70); browser.ForeColor = Color.White; browser.FlatStyle = FlatStyle.Flat; browser.Enabled = false; browser.Click += (s,e) => OpenBrowser();
+        toggle.Text = "启动中…"; toggle.Enabled = false; toggle.Click += (s,e) => { if (bundle.Running) { bundle.Stop(); SetStopped(); } else BeginStart(true); };
+        var logs = new Button { Text = "查看日志" }; logs.Click += (s,e) => Program.Open(bundle.Logs);
+        foreach (var button in new Button[] {browser,toggle,logs}) { button.AutoSize = true; button.Padding = new Padding(10,4,10,4); buttons.Controls.Add(button); }
+        layout.Controls.Add(new Label { Text = "关闭此窗口会停止本机服务。", AutoSize = true, ForeColor = Color.FromArgb(82,100,93) },0,5);
         Shown += (s, e) => BeginStart(autoOpen);
         monitor.Tick += (s, e) => { if (browser.Enabled && !bundle.Running) SetStopped(); };
         monitor.Start();
@@ -224,9 +246,13 @@ internal sealed class ManagerForm : Form {
         try {
             await Task.Run(() => bundle.Start(cancellation.Token));
             if (closing) return;
-            status.Text = "服务运行中 · v0.1.2"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
+            status.Text = "服务运行中 · v0.2.0"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
             toggle.Text = "停止服务"; toggle.Enabled = true; browser.Enabled = true; if (autoOpen) OpenBrowser();
             if (windowTest) {
+                int before = Controls[0].Width;
+                Width = Width > MinimumSize.Width + 60 ? Width - 50 : Width + 50;
+                PerformLayout();
+                if (before == Controls[0].Width || !MaximizeBox || FormBorderStyle != FormBorderStyle.Sizable) throw new Exception("管理窗口自适应检查失败");
                 File.WriteAllText(Path.Combine(bundle.DataRoot, "window-test.json"), Program.Serialize(new { passed = true, shown = Visible, handleCreated = IsHandleCreated, browserEnabled = browser.Enabled, stopEnabled = toggle.Enabled, url = bundle.Url }), Encoding.UTF8);
                 Close();
             }

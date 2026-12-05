@@ -22,7 +22,7 @@ app.use((req,res,next)=>{
   res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"});next();
 });
 app.use(express.json({limit:'4mb'}));
-app.get('/api/health',(_,res)=>res.json({app:'order-review-tool',pid:process.pid,instanceId:process.env.ORDER_REVIEW_INSTANCE_ID||'',version:'0.1.2'}));
+app.get('/api/health',(_,res)=>res.json({app:'order-review-tool',pid:process.pid,instanceId:process.env.ORDER_REVIEW_INSTANCE_ID||'',version:'0.2.0'}));
 for(const [key,s] of stores){
   app.get('/api/'+key,async(_,res)=>res.json(await s.get()));
   app.put('/api/'+key,async(req,res)=>res.json(await s.put(req.body.revision,req.body.value)));
@@ -44,7 +44,7 @@ function sheet(body){const wb=books.get(body.token);if(!wb)throw fail('导入会
  const s=wb.worksheets[body.sheet];if(!Number.isInteger(body.sheet)||!s)throw fail('工作表不存在。');return s;}
 app.post('/api/columns',(req,res)=>{const names=columns(sheet(req.body),req.body.header);res.json({names,mapping:mappingFor(names)});});
 app.post('/api/orders',(req,res)=>res.json(classify(mappedRows(sheet(req.body),req.body.header,req.body.mapping),platforms)));
-for(const name of ['filter-engine','group-engine','remark-engine']) app.get('/engine/'+name+'.js',(_,res)=>res.sendFile(name+'.js',{root:path.join(root,'src')}));
+for(const name of ['filter-engine','group-engine','remark-engine','collection']) app.get('/engine/'+name+'.js',(_,res)=>res.sendFile(name+'.js',{root:path.join(root,'src')}));
 app.use(express.static(path.join(root,'public')));
 app.use((err,req,res,next)=>{const status=err instanceof multer.MulterError?400:err.status||500;res.status(status).json({error:err instanceof multer.MulterError?'请选择一个 20 MB 以内的文件。':status<500?err.message:'本机处理失败，请检查文件或配置。'});});
 export async function start(port=Number(process.env.PORT)||4197){

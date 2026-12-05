@@ -1,3 +1,6 @@
+import {collectOrders} from '/engine/collection.js';
+import {pickCodes,renderCollection} from './collection-panel.js';
+import {presetControls} from './preset-controls.js';
 import {defaults,tree} from '/engine/group-engine.js';
 import {remarkGroups,copyText} from '/engine/remark-engine.js';
 import {editFilter,summary} from './filter-panel.js';
@@ -48,6 +51,12 @@ function noteBlock(n,g){
  }else actions.append(btn('复制订单号及备注',()=>copy([g]),'primary'),btn('仅复制订单号',()=>copy([g],false)),btn('编辑备注',()=>noteEditor(n,g.rows,g.remark)));
  return b;
 }
+const currentCodes=()=>view().collection || [];
+const setCodes=codes=>change(v=>{v.collection=codes;});
+async function copyCode(code){
+ await navigator.clipboard.writeText(code);
+ notify('已复制商品编码 '+code);
+}
 function renderNode(n){
  const root=n.kind==='class',sku=n.kind==='sku',card=el('div',undefined,root?'root':'node'),head=el('div',undefined,'node-head'),tools=el('div',undefined,'node-tools');
  const {opened,toggle}=disclosure(n.id,n.title,n.rows.length+' / '+n.source.length+' 单',!sku);
@@ -62,7 +71,12 @@ function renderNode(n){
  }
  if(root)tools.append(groupControl(view().modes[JSON.parse(n.id)[0]],value=>change(v=>{v.modes[JSON.parse(n.id)[0]]=value;})));
  tools.append(btn('复制可见结果',()=>copy(leaves(n))));
- if(sku)tools.append(btn('添加备注',()=>noteEditor(n,n.rows)));
+ if(sku){
+   const checked=selectedCodes.has(n.title);
+   const add=btn(checked?'移出汇集':'加入汇集',()=>setCodes(checked?currentCodes().filter(c=>c!==n.title):[...currentCodes(),n.title]));
+   add.setAttribute('aria-pressed',String(checked));
+   tools.append(btn('复制编码',()=>copyCode(n.title)),add,btn('添加备注',()=>noteEditor(n,n.rows)));
+ }
  if(opened){if(sku)card.append(...groups(n.rows).map(g=>noteBlock(n,g)));else{for(const child of n.children)card.append(renderNode(child));if(!n.children.length)card.append(el('p','当前没有符合条件的订单','empty'));}}
  return card;
 }
@@ -73,7 +87,11 @@ function render(){
  $('stats').replaceChildren(...stats.map(([k,v])=>{const d=el('div',k);d.append(el('strong',String(v)));return d;}));
  $('issues').hidden=!issues.length;$('issues').querySelector('summary').textContent='查看 '+issues.length+' 条异常与筛选提示'+(model.warnings.length?' · '+model.warnings[0]:'');
  const details=$('issues').querySelector('div');details.replaceChildren();for(const msg of issues)details.append(el('p',msg));
- $('tree').replaceChildren(...model.roots.map(renderNode));const id=$('presets').value;$('presets').replaceChildren(new Option('选择方案',''),...docs.presets.value.map(p=>new Option(p.name,p.id)));$('presets').value=docs.presets.value.some(p=>p.id===id)?id:'';
+ const codes=currentCodes();
+ selectedCodes=new Set(codes);
+ const collection=collectOrders(model.rows,codes,docs.rules.value,temp,choices);
+ renderCollection(collection,codes,()=>pickCodes(model.rows,codes,setCodes),()=>setCodes([]),copy);
+ $('tree').replaceChildren(...model.roots.map(renderNode));renderPresets();
 }
 const fields={tags:'标签',productCode:'商品编码',productName:'商品名称',orderId:'线上订单号',platform:'平台',exceptionType:'异常类型'};
 function drawMap(info){
@@ -108,9 +126,16 @@ $('sheet').onchange=()=>safe(()=>locked(chooseSheet));$('headerRow').onchange=()
 on('clear',async()=>{if(book)await api('clear','POST',{token:book.token});book=null;resetData();$('mapping').hidden=true;$('fileName').textContent='拖入 .xlsx，或选择本机文件';render();});
 on('reset',async()=>{if(confirm('恢复默认筛选、分组和展开状态？常用方案与永久备注会保留。'))await save('view',defaults());});
 for(const [id,opened] of [['expand',true],['collapse',false]])on(id,()=>change(v=>{function walk(n){v.expanded[n.id]=opened;if(n.kind==='sku')for(const g of groups(n.rows))v.expanded[blockId(n,g)]=opened;n.children.forEach(walk);}model.roots.forEach(walk);}));
-function preset(){const p=docs.presets.value.find(p=>p.id===$('presets').value);if(!p)throw Error('请先选择方案。');return p;}
-on('newPreset',async()=>{const name=prompt('方案名称')?.trim();if(name){const id=crypto.randomUUID();await save('presets',[...docs.presets.value,{id,name,view:view()}]);$('presets').value=id;}});
-on('applyPreset',()=>save('view',preset().view));on('updatePreset',async()=>{const p=preset(),name=prompt('用当前设置更新方案，输入方案名称',p.name)?.trim();if(name)await save('presets',docs.presets.value.map(x=>x.id===p.id?{...p,name,view:view()}:x));});
-on('deletePreset',async()=>{const p=preset();if(confirm('删除方案「'+p.name+'」？'))await save('presets',docs.presets.value.filter(x=>x.id!==p.id));});
+let selectedCodes=new Set();
+const renderPresets=presetControls(()=>docs.presets.value,view,v=>save('presets',v),v=>save('view',v));
+const zoom=$('zoom');
+function applyZoom(value){
+ if(!Array.from(zoom.options).some(o=>o.value===value))value='auto';
+ zoom.value=value; document.documentElement.dataset.zoom=value;
+}
+let savedZoom='auto';
+try{savedZoom=localStorage.getItem('order-review.zoom')||'auto';}catch{}
+applyZoom(savedZoom);
+zoom.onchange=()=>{applyZoom(zoom.value);try{localStorage.setItem('order-review.zoom',zoom.value);}catch{}};
 document.querySelector('main').inert=true;
 try{for(const key of ['view','presets','rules'])docs[key]=await api(key);render();document.querySelector('main').inert=false;}catch(e){$('fileName').textContent=e.message;}
