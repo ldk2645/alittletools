@@ -1,0 +1,17 @@
+{
+  "name": "taobao-performance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "build:exe": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/build.ps1"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "jszip": "3.10.1",
+    "xlsx-populate": "1.21.0"
+  }
+}
