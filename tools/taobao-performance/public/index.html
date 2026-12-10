@@ -9,13 +9,18 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
+<header class="topbar">
+  <div class="brand"><span class="journal-mark" aria-hidden="true">J<span>·</span></span><h1>淘宝经营汇总</h1></div>
+  <span class="local">本机处理</span>
+</header>
 <main>
-  <header class="page-header">
-    <h1>淘宝经营汇总</h1>
-    <p>按四级经营者和平台查看型号表现、扣罚及亏损线索。</p>
-  </header>
+  <section class="import-layout">
+    <div class="intro"><div class="sheet-art" aria-hidden="true"></div>
+      <h2>导入绩效明细</h2>
+      <p>按经营者和平台，查看各型号的销售、毛利与费用。</p>
+    </div>
   <form id="upload" class="panel controls">
-    <label class="file-field">绩效明细工作簿
+    <label class="file-field">选择 Excel 工作簿
       <input type="file" name="workbook" accept=".xlsx" required>
     </label>
     <label>打开密码
@@ -23,6 +28,7 @@
     </label>
     <button type="submit" id="import-button">导入工作簿</button>
   </form>
+  </section>
   <p id="message" class="message" role="status" aria-live="polite"></p>
   <section id="results" hidden aria-label="经营结果">
     <div class="panel controls filters">

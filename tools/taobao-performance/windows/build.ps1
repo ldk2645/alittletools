@@ -1,7 +1,7 @@
 param([string]$OutputPath)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-if (-not $OutputPath) { $OutputPath = Join-Path $projectRoot '.runtime\taobao-performance-v1.0.0-win-x64.exe' }
+if (-not $OutputPath) { $OutputPath = Join-Path $projectRoot '.runtime\taobao-performance-v1.0.1-win-x64.exe' }
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $compiler)) { throw 'The Windows x64 .NET Framework compiler is required.' }

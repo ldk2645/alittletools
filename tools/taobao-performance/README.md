@@ -4,7 +4,7 @@
 
 ## 使用
 
-1. 从 [v1.0.0 Release](https://github.com/ldk2645/alittletools/releases/tag/taobao-performance-v1.0.0) 下载 Windows x64 EXE，双击后使用打开的浏览器页面。
+1. 从 [v1.0.1 Release](https://github.com/ldk2645/alittletools/releases/tag/taobao-performance-v1.0.1) 下载 Windows x64 EXE，双击后使用打开的浏览器页面。
 2. 选择绩效明细工作簿。如文件有打开密码，填写后点击「导入工作簿」。
 3. 选择四级经营者和平台。绩效表中的淘宝通常显示为「淘宝天猫」。
 4. 在扣罚说明栏补录账单原因。点击「导出 CSV」保存当前结果和补录内容，可用 Excel 打开。
@@ -39,4 +39,4 @@ npm start
 npm run build:exe
 ```
 
-`npm start` 会输出本机浏览器地址。EXE 构建输出位于 `.runtime/taobao-performance-v1.0.0-win-x64.exe`。
+`npm start` 会输出本机浏览器地址。EXE 构建输出位于 `.runtime/taobao-performance-v1.0.1-win-x64.exe`。

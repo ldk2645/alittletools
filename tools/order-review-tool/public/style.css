@@ -14,3 +14,78 @@ button{white-space:normal}.node-tools button[aria-pressed="true"]{background:#e8
 .collection textarea{display:block;width:100%;margin:.6rem 0;padding:.5rem;border:1px solid #cedbd1;border-radius:6px;resize:vertical;font:.95rem/1.5 Consolas,monospace}
 #dialog{width:min(42rem,96vw);padding:1.2rem;overflow:auto}
 @media(max-width:650px){header nav{width:100%}.node-tools{flex:1 1 100%}.node{margin-left:4px}.node-tools select{max-width:90vw}.options label{overflow-wrap:anywhere}}
+
+:root {
+  --journal-ink: #172e3d;
+  --journal-green: #217346;
+  --journal-line: #dce6e1;
+  --journal-muted: #596e75;
+}
+body { background: #f3f6f3; color: var(--journal-ink); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+.brand { display: flex; align-items: center; gap: 13px; }
+.journal-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 44px; height: 44px; border-radius: 10px;
+  background: #185c37; color: white; font: 700 30px/1 "Segoe UI", sans-serif;
+}
+.journal-mark span { color: #aadeb9; }
+.sheet-art {
+  width: 64px; height: 78px; flex: none; position: relative;
+  border: 1px solid #a9cdb8; border-radius: 7px; background: white;
+  box-shadow: 5px 5px 0 #d8e9dd;
+}
+.sheet-art::before {
+  content: ""; position: absolute; inset: 13px 11px auto; width: 22px; height: 5px;
+  border-radius: 2px; background: var(--journal-green);
+}
+.sheet-art::after {
+  content: ""; position: absolute; inset: 28px 10px 12px;
+  background: repeating-linear-gradient(to bottom, transparent 0 8px, white 8px 11px),
+    repeating-linear-gradient(to right, #bbd9c6 0 11px, white 11px 14px);
+}
+:focus-visible { outline: 3px solid #48a16f; outline-offset: 2px; }
+
+header { background: white; color: var(--journal-ink); border-bottom: 1px solid var(--journal-line); padding: 14px clamp(14px,2.4vw,36px); }
+header button { color: #385464; background: white; border-color: #cddcd4; }
+main { max-width: 1820px; padding: 1.2rem clamp(12px,2.4vw,36px) 3rem; }
+.import { border: 1px solid var(--journal-line); padding: 1.3rem 1.5rem; border-radius: 13px; }
+.import-copy { display: flex; align-items: center; gap: 22px; flex: 1 1 380px; min-width: 0; }
+.import-copy h1 { font-size: 1.65rem; }
+.import-copy p { margin-top: .2rem; font-size: .88rem; }
+.import .actions { padding: .8rem; background: #f4faf5; border: 1px dashed #a6c8b2; border-radius: 9px; }
+main:has(#mapping:not([hidden])) .sheet-art { display: none; }
+main:has(#mapping:not([hidden])) .import { padding-block: .75rem; }
+#mapping { border-radius: 11px; }
+#columns label { font-size: .85rem; color: #48604f; }
+#stats { gap: 10px; }
+#stats > div { background: white; border: 1px solid var(--journal-line); border-radius: 10px; color: var(--journal-muted); }
+#stats > div:first-child { background: #e7f2ea; border-color: #bdd7c5; }
+#stats strong { font-variant-numeric: tabular-nums; color: var(--journal-ink); }
+.review-layout { display: grid; grid-template-columns: minmax(215px,14.5rem) minmax(0,1fr); gap: 1rem; align-items: start; }
+.review-controls section { padding: 1rem; border-radius: 11px; }
+.review-controls h2 { margin-bottom: .7rem; }
+.review-controls select { width: 100%; }
+.review-results { min-width: 0; }
+.resultbar { margin: 0 0 .65rem; }
+.resultbar .actions button { font-size: .84rem; }
+.root { border-radius: 11px; }
+.root > .node-head { background: #edf5ee; }
+.node { border-left: 2px solid #d5e6da; }
+.node-head { row-gap: .35rem; }
+.node-tools button, .node-tools select { font-size: .82rem; }
+.collection, .block { border-radius: 8px; }
+dialog { box-shadow: 0 20px 65px #172e3d25; }
+@media(max-width:1100px) {
+  .review-layout { grid-template-columns: minmax(0,1fr); gap: .45rem; }
+  .review-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+}
+@media(max-width:650px) {
+  .review-controls { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .import { padding: .85rem; }
+  .import-copy .sheet-art { display: none; }
+  .import-copy { flex-basis: 100%; }
+  header nav { flex-wrap: wrap; }
+  .review-results .actions { flex-wrap: wrap; }
+}
+
+#columns { grid-template-columns: repeat(auto-fit, minmax(min(11rem,100%),1fr)); }
