@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("淘宝经营汇总")]
 [assembly: AssemblyProduct("淘宝经营汇总")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 internal static class Launcher {
     private const string Title = "淘宝经营汇总";

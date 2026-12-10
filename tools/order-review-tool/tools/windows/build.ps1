@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 Set-Location -LiteralPath $projectRoot
-if (-not $OutputPath) { $OutputPath = Join-Path $projectRoot '.runtime\Excel审单工作台_v0.2.1.exe' }
+if (-not $OutputPath) { $OutputPath = Join-Path $projectRoot '.runtime\Excel审单工作台_v0.2.2.exe' }
 $OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $compiler)) { throw 'The Windows .NET Framework C# compiler is required for this build.' }

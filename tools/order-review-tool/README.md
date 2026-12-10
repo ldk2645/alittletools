@@ -1,5 +1,5 @@
 # Excel 审单工作台
-Windows 本地审单工具。[下载 Windows x64 v0.2.1 ERP 适配测试版](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.1)。EXE 内置 Node.js，无需另装。
+Windows 本地审单工具。[下载 Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2)。EXE 内置 Node.js，无需另装。
 
 双击 Windows x64 测试 EXE 会打开管理窗口和本机网页。关闭管理窗口即可停止服务。源码运行需要 Node.js 20 或更新版本，在本工具目录运行：
 
