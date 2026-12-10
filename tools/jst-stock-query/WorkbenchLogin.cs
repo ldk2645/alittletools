@@ -19,7 +19,9 @@ internal sealed class WorkbenchLogin
     private const string FindLogin = @"
       const visible = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
       const one = selector => { const matches = [...document.querySelectorAll(selector)].filter(visible); return matches.length === 1 ? matches[0] : null; };
-      const user = one('#login_id'), password = one('#password'), submit = one('#login-sub'), agreement = one('#agreementCheck');
+      const user = one('#login_id'), password = one('#password');
+      const submit = one('#login-sub') || [...document.querySelectorAll('button')].find(el => visible(el) && el.innerText.trim() === '立即登录');
+      const agreement = one('#agreementCheck') || one('input[type=checkbox]');
       const challenge = [...document.querySelectorAll('input,iframe')].some(el => visible(el) && /captcha|geetest|verification|(?:^|[-_])verify(?:$|[-_])|验证码|验证/i.test([el.id,el.name,el.placeholder,el.title,el.src].join(' ')));
       if (!user || user.placeholder !== '邮箱地址/手机号码' || user.disabled ||
           !password || password.type !== 'password' || password.disabled ||
@@ -161,8 +163,16 @@ internal sealed class WorkbenchLogin
 
     internal async Task<bool> CanSignIn(CoreWebView2 browser)
     {
-        return File.Exists(Path.Combine(directory, AccountFile)) &&
-            await browser.ExecuteScriptAsync("(() => {if (!(" + VerifiedLogin + ")) return false;" + FindLogin + "return true;})()") == "true";
+        if (!File.Exists(Path.Combine(directory, AccountFile))) return false;
+        for (var attempt = 0; attempt < 12; attempt++)
+        {
+            Uri current;
+            if (!Uri.TryCreate(browser.Source, UriKind.Absolute, out current) || !IsLoginAddress(current)) return false;
+            if (await browser.ExecuteScriptAsync("(() => {if (!(" + VerifiedLogin + ")) return false;" + FindLogin + "return !password.value;})()") == "true")
+                return true;
+            await Task.Delay(250);
+        }
+        return false;
     }
 
     internal async Task<string> SignIn(CoreWebView2 browser)
@@ -177,8 +187,11 @@ internal sealed class WorkbenchLogin
         if (!Equals(Get(saved, "site"), "jushuitan") || !Equals(username, Get(account, "username")) ||
             String.IsNullOrWhiteSpace(username) || String.IsNullOrEmpty(password)) throw new InvalidDataException();
         return await browser.ExecuteScriptAsync("(() => {if (!(" + VerifiedLogin + ")) return false;" + FindLogin + @"
-          for(const [el, value] of [[user," + json.Serialize(username) + "],[password," + json.Serialize(password) + @"]]) {
-            el.value = value;
+          const savedUser = " + json.Serialize(username) + @";
+          if (password.value || (user.value && user.value !== savedUser)) return false;
+          const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          for(const [el, value] of [[user,savedUser],[password," + json.Serialize(password) + @"]]) {
+            setValue.call(el, value);
             el.dispatchEvent(new Event('input', {bubbles:true}));
             el.dispatchEvent(new Event('change', {bubbles:true}));
           }
