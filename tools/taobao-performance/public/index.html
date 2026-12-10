@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="workbench-token" content="__WORKBENCH_TOKEN__">
+  <title>淘宝经营汇总</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="page-header">
+    <h1>淘宝经营汇总</h1>
+    <p>按四级经营者和平台查看型号表现、扣罚及亏损线索。</p>
+  </header>
+  <form id="upload" class="panel controls">
+    <label class="file-field">绩效明细工作簿
+      <input type="file" name="workbook" accept=".xlsx" required>
+    </label>
+    <label>打开密码
+      <input type="password" name="password" autocomplete="off" maxlength="255" placeholder="加密工作簿请填写">
+    </label>
+    <button type="submit" id="import-button">导入工作簿</button>
+  </form>
+  <p id="message" class="message" role="status" aria-live="polite"></p>
+  <section id="results" hidden aria-label="经营结果">
+    <div class="panel controls filters">
+      <label>四级经营者 <select id="owner"></select></label>
+      <label>平台 <select id="platform"></select></label>
+      <button id="export" type="button" class="secondary">导出 CSV</button>
+    </div>
+    <div id="metrics" class="metrics" aria-label="经营指标"></div>
+    <section class="panel table-panel" aria-labelledby="table-title">
+      <div class="section-header">
+        <h2 id="table-title">型号汇总</h2>
+        <p id="scope"></p>
+      </div>
+      <div class="table-scroll" tabindex="0" aria-label="型号汇总表，可横向滚动">
+        <table>
+          <thead>
+            <tr><th rowspan="2" scope="col">平台</th><th rowspan="2" scope="col">型号</th><th colspan="4" scope="colgroup">总计</th><th colspan="2" scope="colgroup">扣罚说明</th><th rowspan="2" scope="col">亏损分析</th><th rowspan="2" scope="col">退货</th><th colspan="3" scope="colgroup">合计</th></tr>
+            <tr><th scope="col">销量</th><th scope="col">销售额</th><th scope="col">履约毛利</th><th scope="col">部门毛利</th><th scope="col">扣罚金额</th><th scope="col">说明</th><th scope="col">履约毛利率</th><th scope="col">部门毛利率</th><th scope="col">其他费用</th></tr>
+          </thead>
+          <tbody id="models"></tbody>
+          <tfoot id="total"></tfoot>
+        </table>
+      </div>
+      <p class="table-note">金额单位为元。表格金额按元显示，CSV 保留到分。销售额为 0 时，毛利率显示为「—」。补录的扣罚说明随 CSV 导出。</p>
+    </section>
+    <section class="panel insights" aria-labelledby="insights-title">
+      <h2 id="insights-title">经营分析</h2>
+      <ul id="insights"></ul>
+    </section>
+  </section>
+</main>
+</body>
+</html>
