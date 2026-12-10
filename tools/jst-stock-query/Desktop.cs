@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -16,16 +15,11 @@ using Microsoft.Web.WebView2.WinForms;
 
 internal static class Program
 {
-    internal static readonly string DataDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JstStockQuery");
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr LoadLibrary(string fileName);
+    internal static string DataDirectory { get; private set; }
 
     [STAThread]
     private static void Main()
     {
-        if (Environment.GetCommandLineArgs().Contains("--version")) return;
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         using (var instance = new Mutex(false, @"Local\Alittletools.JstStockQuery"))
@@ -40,46 +34,74 @@ internal static class Program
             }
             try
             {
-                LoadWebView();
-                RunWindow();
+                DataDirectory = PrepareDataDirectory();
+                RunWindow(LoadWebView());
             }
-            catch (Exception)
+            catch (Exception error)
             {
-                MessageBox.Show("无法启动库存查询。请检查本机的 WebView2 运行时和当前用户目录的访问权限。",
+                MessageBox.Show("无法启动库存查询。请检查本机的 WebView2 运行时和当前用户目录的访问权限。\n" + ErrorCode(error),
                     "聚水潭分仓库存", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally { instance.ReleaseMutex(); }
         }
     }
 
-    private static void LoadWebView()
+    internal static string ErrorCode(Exception error)
+    {
+        return error.GetType().Name + " (0x" + error.HResult.ToString("X8") + ")";
+    }
+
+    private static string PrepareDataDirectory()
+    {
+        var defaultDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JstStockQuery");
+        var portableDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "JstStockQuery-data");
+        foreach (var candidate in new[] { defaultDirectory, portableDirectory })
+        {
+            try
+            {
+                Directory.CreateDirectory(candidate);
+                var probe = Path.Combine(candidate, Path.GetRandomFileName());
+                using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.DeleteOnClose)) { }
+                return candidate;
+            }
+            catch (UnauthorizedAccessException) { }
+            catch (IOException) { }
+        }
+        throw new UnauthorizedAccessException();
+    }
+
+    private static byte[] ResourceBytes(string name)
+    {
+        using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+        using (var data = new MemoryStream())
+        {
+            resource.CopyTo(data);
+            return data.ToArray();
+        }
+    }
+
+    private static string LoadWebView()
     {
         var sdk = Path.Combine(DataDirectory, "webview2-1.0.2903.40");
         Directory.CreateDirectory(sdk);
-        foreach (var name in new[] { "WebView2Loader.dll", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll" })
-        {
-            var path = Path.Combine(sdk, name);
-            using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-            using (var data = new MemoryStream())
-            {
-                resource.CopyTo(data);
-                var bytes = data.ToArray();
-                if (!File.Exists(path) || !bytes.SequenceEqual(File.ReadAllBytes(path)))
-                    File.WriteAllBytes(path, bytes);
-            }
-        }
-        if (LoadLibrary(Path.Combine(sdk, "WebView2Loader.dll")) == IntPtr.Zero)
-            throw new InvalidOperationException("WebView2Loader");
+        var loader = Path.Combine(sdk, "WebView2Loader.dll");
+        var bytes = ResourceBytes("WebView2Loader.dll");
+        if (!File.Exists(loader) || !bytes.SequenceEqual(File.ReadAllBytes(loader))) File.WriteAllBytes(loader, bytes);
         AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
         {
             var name = new AssemblyName(args.Name).Name;
             if (name != "Microsoft.Web.WebView2.Core" && name != "Microsoft.Web.WebView2.WinForms") return null;
-            return Assembly.LoadFrom(Path.Combine(sdk, name + ".dll"));
+            return Assembly.Load(ResourceBytes(name + ".dll"));
         };
+        return sdk;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void RunWindow() { Application.Run(new StockWindow()); }
+    private static void RunWindow(string sdk)
+    {
+        CoreWebView2Environment.SetLoaderDllFolderPath(sdk);
+        Application.Run(new StockWindow());
+    }
 }
 
 internal sealed class StockWindow : Form
@@ -133,16 +155,15 @@ internal sealed class StockWindow : Form
             browser.NavigationCompleted += Navigated;
             using (var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("stock-query.user.js")))
             {
-                await browser.AddScriptToExecuteOnDocumentCreatedAsync("window.__jstStockDesktop=true;");
-                await browser.AddScriptToExecuteOnDocumentCreatedAsync(await script.ReadToEndAsync());
+                await browser.AddScriptToExecuteOnDocumentCreatedAsync("window.__jstStockDesktop=true;\n" + await script.ReadToEndAsync());
             }
             workbench = WorkbenchLogin.Find(configuredPath);
             await OpenWorkbench();
             home.Enabled = select.Enabled = true;
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            status.Text = "浏览器启动失败，请检查 Microsoft Edge WebView2 运行时。";
+            status.Text = "浏览器启动失败，请检查 Microsoft Edge WebView2 运行时。" + Program.ErrorCode(error);
         }
     }
 
