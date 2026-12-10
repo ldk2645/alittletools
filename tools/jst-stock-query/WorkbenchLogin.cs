@@ -15,7 +15,7 @@ internal sealed class WorkbenchLogin
     private const string AccountFile = @"config\accounts.local.json";
     private const string SessionMagic = "GIFT-SESSION-DPAPI-1\n";
     private const string AccountMagic = "GIFT-ACCOUNT-DPAPI-1\n";
-    private const string VerifiedLogin = @"location.origin==='https://dopre.jushuitan.com' && location.pathname==='/login.aspx'";
+    private const string VerifiedLogin = @"['https://www.erp321.com','https://dopre.jushuitan.com'].includes(location.origin) && location.pathname==='/login.aspx'";
     private const string FindLogin = @"
       const visible = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
       const one = selector => { const matches = [...document.querySelectorAll(selector)].filter(visible); return matches.length === 1 ? matches[0] : null; };
@@ -34,6 +34,11 @@ internal sealed class WorkbenchLogin
     internal static bool IsErpAddress(Uri uri)
     {
         return uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && String.IsNullOrEmpty(uri.UserInfo) && IsErpDomain(uri.Host);
+    }
+
+    internal static bool IsLoginAddress(Uri uri)
+    {
+        return IsErpAddress(uri) && uri.AbsolutePath == "/login.aspx" && (uri.Host == "www.erp321.com" || uri.Host == "dopre.jushuitan.com");
     }
 
     private static bool IsErpDomain(string value)
@@ -160,12 +165,12 @@ internal sealed class WorkbenchLogin
             await browser.ExecuteScriptAsync("(() => {if (!(" + VerifiedLogin + ")) return false;" + FindLogin + "return true;})()") == "true";
     }
 
-    internal async Task<bool> SignIn(CoreWebView2 browser)
+    internal async Task<string> SignIn(CoreWebView2 browser)
     {
         var configuration = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(directory, AccountFile)));
         if (!Equals(Get(configuration, "version"), 1)) throw new InvalidDataException();
         var account = Get(Get(configuration, "accounts") as Dictionary<string, object>, "jushuitan") as Dictionary<string, object>;
-        if (account == null) return false;
+        if (account == null) return null;
         var saved = Decode(Convert.FromBase64String((string)Get(account, "password_dpapi")), AccountMagic, false);
         var username = Get(saved, "username") as string;
         var password = Get(saved, "password") as string;
@@ -177,17 +182,18 @@ internal sealed class WorkbenchLogin
             el.dispatchEvent(new Event('input', {bubbles:true}));
             el.dispatchEvent(new Event('change', {bubbles:true}));
           }
-          if (!agreement.checked) agreement.click();
+          if (!agreement.checked) return 'prepared';
           submit.click();
-          return true;
-        })()") == "true";
+          return 'submitted';
+        })()");
     }
 
     internal async Task<bool> WaitForPasswordNotice(CoreWebView2 browser)
     {
         for (var attempt = 0; attempt < 16; attempt++)
         {
-            if (browser.Source == null || !browser.Source.StartsWith("https://dopre.jushuitan.com/login.aspx", StringComparison.Ordinal)) return false;
+            Uri current;
+            if (!Uri.TryCreate(browser.Source, UriKind.Absolute, out current) || !IsLoginAddress(current)) return false;
             var result = await browser.ExecuteScriptAsync("(() => {if (!(" + VerifiedLogin + @")) return false;
               const body = document.querySelector('.tip-box .tip-body');
               const button = document.querySelector('.tip-box button.btn.btn-primary');

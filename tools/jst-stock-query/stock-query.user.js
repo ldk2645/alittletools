@@ -4,6 +4,7 @@
 // @version      1.0.0
 // @description  批量查询商品库存（分仓），显示可用数与仓储方
 // @match        https://src.erp321.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
+// @match        https://dailisrc.jushuitan.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
 // @run-at       document-idle
 // @grant        none
 // ==/UserScript==
@@ -11,6 +12,7 @@
   'use strict';
 
   const stockPath = '/erp-web-group/erp-scm-goods/stockWmsInventoryManagement';
+  const stockOrigins = new Set(['https://src.erp321.com', 'https://dailisrc.jushuitan.com']);
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const clean = text => String(text ?? '').replace(/\s+/g, '');
   const visible = element => element?.getClientRects().length && getComputedStyle(element).visibility !== 'hidden';
@@ -369,7 +371,7 @@
 
   if (typeof module === 'object' && module.exports) {
     module.exports = { availableNumber, parseCodes, resultsFor, stockBatches };
-  } else if (location.origin === 'https://src.erp321.com' && location.pathname.replace(/\/$/, '') === stockPath) {
+  } else if (stockOrigins.has(location.origin) && location.pathname.replace(/\/$/, '') === stockPath) {
     const ready = () => {
       if (!document.body) return false;
       mount((codes, progress) => nativeQuery(document, codes, progress), Boolean(window.__jstStockDesktop));

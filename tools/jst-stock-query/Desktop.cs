@@ -106,7 +106,6 @@ internal static class Program
 
 internal sealed class StockWindow : Form
 {
-    private const string LoginEntry = "https://dopre.jushuitan.com/";
     private const string ErpEntry = "https://www.erp321.com/epaas";
     private readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
     private readonly Label status = new Label { AutoSize = true, Margin = new Padding(12, 10, 0, 0) };
@@ -181,7 +180,7 @@ internal sealed class StockWindow : Form
             status.Text = local == null ? "请登录聚水潭。" : "已找到礼赠工作台配置，正在检查会话…";
         }
         catch (Exception) { status.Text = "旧会话无法读取，正在打开聚水潭…"; }
-        view.CoreWebView2.Navigate(local == null ? ErpEntry : LoginEntry);
+        view.CoreWebView2.Navigate(ErpEntry);
     }
 
     private async void SelectWorkbench(object sender, EventArgs args)
@@ -225,7 +224,7 @@ internal sealed class StockWindow : Form
             return;
         }
         status.Text = "请在页面完成聚水潭登录或验证。";
-        if (workbench == null || uri.Host != "dopre.jushuitan.com") return;
+        if (workbench == null || !WorkbenchLogin.IsLoginAddress(uri)) return;
         var local = new WorkbenchLogin(workbench);
         try
         {
@@ -237,7 +236,9 @@ internal sealed class StockWindow : Form
                     browser.RemoveScriptToExecuteOnDocumentCreated(restoreScript);
                     restoreScript = null;
                 }
-                if (await local.SignIn(browser)) status.Text = "已提交礼赠工作台保存的聚水潭账号。";
+                var result = await local.SignIn(browser);
+                if (result == "\"submitted\"") status.Text = "已提交礼赠工作台保存的聚水潭账号。";
+                if (result == "\"prepared\"") status.Text = "已填入礼赠工作台账号，请在聚水潭登录页确认后登录。";
             }
             if (loginAttempted && !noticeAttempted)
             {

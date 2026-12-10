@@ -7,8 +7,8 @@
 ## Windows EXE
 
 1. 在带有 Microsoft Edge WebView2 运行时的 64 位 Windows 上双击 `JstStockQuery-v1.0.0.exe`。
-2. EXE 会在相邻目录及桌面的 `NL` 文件夹查找礼赠登记工作台，也可以点「选择礼赠工作台目录」手动定位。工具优先复用浏览器已保存的会话及礼赠工作台快照，必要时尝试使用当前 Windows 用户可解密的聚水潭账号登录。遇到验证码或二次验证时，在聚水潭页面完成验证。
-3. 登录后打开「库存 → 商品库存（分仓）」。EXE 在库存页打开查询面板。
+2. EXE 会在相邻目录及桌面的 `NL` 文件夹查找礼赠登记工作台，也可以点「选择礼赠工作台目录」手动定位。工具优先复用浏览器已保存的会话及礼赠工作台快照，必要时填入当前 Windows 用户可解密的聚水潭账号。首次登录如需确认协议、填写验证码或完成二次验证，请在聚水潭页面处理。
+3. 登录后打开「库存 → 商品库存（分仓）」，检查左侧仓储范围。EXE 在库存页打开查询面板。
 
 ## 篡改猴
 
@@ -25,3 +25,5 @@
 ## 构建
 
 在本目录运行 `node --test stock-query.test.js`，然后执行 `pwsh -File build.ps1`。构建需要 Windows 自带的 .NET Framework C# 编译器。脚本会从 NuGet 获取指定版本的微软 WebView2 SDK，也可用 `-SdkPackage` 指定本地的官方 SDK 包。交付文件生成于 `dist`。
+
+[Microsoft WebView2 SDK 许可证与第三方声明](WebView2-LICENSE.txt)
