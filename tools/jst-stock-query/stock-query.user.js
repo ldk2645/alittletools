@@ -197,7 +197,9 @@
   async function nativeQuery(doc, codes, progress) {
     const controls = stockControls(doc);
     if (!controls) throw new Error('请先展开商品库存（分仓）的查询条件。');
-    if (!stockTable(doc)) throw new Error('请在聚水潭表格中显示「序号」「商品编码」「可用数」「仓储方」列。');
+    if (!stockTable(doc)) {
+      throw new Error('请在库存页左侧打开仓储选择器，搜索并选择「所有仓储」。如果已在所有仓储，请检查表格是否显示「序号」「商品编码」「可用数」「仓储方」。');
+    }
     const batches = stockBatches(codes, controls.sku.maxLength > 0 ? Math.min(850, controls.sku.maxLength) : 850);
     const errors = new Map();
     const rows = [];
