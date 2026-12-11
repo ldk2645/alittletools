@@ -66,7 +66,7 @@ upload.addEventListener('submit', async event => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
     workbook = result;
-    notes = new Map();
+    notes = new Map(); manual.clear(); activeModel=null; orderList=[]; $("orders").replaceChildren();
     choices($('owner'), workbook.reports.map(item => item.owner));
     setPlatforms();
     upload.elements.password.value = '';
@@ -187,7 +187,7 @@ function renderInsights() {
 function render() {
   report = workbook.reports.find(item => item.owner === $('owner').value && item.platform === $('platform').value);
   $('scope').textContent = `${report.rows.length} 个型号 · ${report.sourceRows} 条明细`;
-  $('models').replaceChildren(...report.rows.map(modelRow));
+  refreshAnalysis();
   $('total').replaceChildren(totalsRow(report.total));
   renderMetrics(report.total);
   renderInsights();
@@ -215,11 +215,11 @@ function csvBalances(row) {
 $('export').addEventListener('click', () => {
   const total = report.total;
   const data = [
-    ['四级经营者', '平台', '型号', '销量', '销售额', '履约毛利', '部门毛利', '扣罚金额', '说明', '亏损分析', '退货', '履约毛利率', '部门毛利率', '其他费用', '操作费+耗材费（仓储服务费）', '物流费用'],
+    ['四级经营者', '平台', '型号', '销量', '销售额', '履约毛利', '部门毛利', '扣罚金额', '说明', '亏损分析', '退货', '履约毛利率', '部门毛利率', '其他费用', '操作费+耗材费（仓储服务费）', '物流费用','自动确认','关联线索','主要原因','次要原因','人工原因','净进销差额','已验证负向进销金额','口径','归因状态','履约未解释差额','部门未解释差额'],
     ...report.rows.map(row => [
-      report.owner, report.platform, row.model, ...csvAmounts(row), noteText(row), row.loss, ...csvBalances(row), row.warehouse, row.logistics,
+      report.owner, report.platform, row.model, ...csvAmounts(row), noteText(row), row.loss, ...csvBalances(row), row.warehouse, row.logistics, JSON.stringify(row.lossAnalysis.confirmed),JSON.stringify(row.lossAnalysis.clues),row.loss?row.lossAnalysis.main:'',JSON.stringify(row.lossAnalysis.secondary),manual.get(noteKey(row))||'',row.lossAnalysis.trade,row.lossAnalysis.trade<0?row.lossAnalysis.trade:null,'进销差额',row.lossAnalysis.status,row.lossAnalysis.fulfillmentGap,row.lossAnalysis.departmentGap,
     ]),
-    [report.owner, report.platform, '总计', ...csvAmounts(total), '', '', ...csvBalances(total), total.warehouse, total.logistics],
+    [report.owner, report.platform, '总计', ...csvAmounts(total), '', '', ...csvBalances(total), total.warehouse, total.logistics,...Array(11).fill('')],
   ];
   const csv = new Blob(['\uFEFF', data.map(row => row.map(csvField).join(',')).join('\r\n'), '\r\n'], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(csv);

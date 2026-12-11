@@ -22,7 +22,7 @@ app.use((req,res,next)=>{
   res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"});next();
 });
 app.use(express.json({limit:'4mb'}));
-app.get('/api/health',(_,res)=>res.json({app:'order-review-tool',pid:process.pid,instanceId:process.env.ORDER_REVIEW_INSTANCE_ID||'',version:'0.2.2'}));
+app.get('/api/health',(_,res)=>res.json({app:'order-review-tool',pid:process.pid,instanceId:process.env.ORDER_REVIEW_INSTANCE_ID||'',version:'0.3.0'}));
 for(const [key,s] of stores){
   app.get('/api/'+key,async(_,res)=>res.json(await s.get()));
   app.put('/api/'+key,async(req,res)=>res.json(await s.put(req.body.revision,req.body.value)));
@@ -48,7 +48,7 @@ for(const name of ['filter-engine','group-engine','remark-engine','collection'])
 app.use(express.static(path.join(root,'public')));
 app.use((err,req,res,next)=>{const status=err instanceof multer.MulterError?400:err.status||500;res.status(status).json({error:err instanceof multer.MulterError?'请选择一个 20 MB 以内的文件。':status<500?err.message:'本机处理失败，请检查文件或配置。'});});
 export async function start(port=Number(process.env.PORT)||4197){
- const server=await new Promise((resolve,reject)=>{const s=app.listen(port,'127.0.0.1',()=>resolve(s));s.once('error',reject);});return server;
+ const server=await new Promise((resolve,reject)=>{const s=app.listen(port,'127.0.0.1',err=>err?reject(err):resolve(s));s.once('error',reject);});return server;
 }
 if(path.resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT)||4197;

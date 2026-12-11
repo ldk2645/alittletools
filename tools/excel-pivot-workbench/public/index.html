@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-journal="pivot">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Journal · Excel 透视工作台</title>
   <link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
-</head>
+<link rel="stylesheet" href="/journal.css"><script defer src="/journal.js"></script></head>
 <body>
   <header class="topbar"><div class="brand"><div class="brand-icon">J<span>·</span></div><div><span class="eyebrow">JOURNAL WORKSPACE</span><h1>Excel 透视工作台</h1></div></div><div class="top-actions"><span class="local-tag">本机处理</span><button id="sampleBtn" class="button secondary">查看示例</button><button id="uploadBtn" class="button primary">＋ 批量上传 Excel</button><input id="fileInput" type="file" multiple accept=".xlsx" hidden></div></header>
   <main>
@@ -15,7 +15,7 @@
     </section>
     <section id="workspace" hidden>
       <div class="workspace-heading"><div><span class="eyebrow">数据工作区</span><h2>文件透视结果</h2><p id="scopeSummary" class="result-subtitle">每个文件独立统计、独立登记</p></div><div class="result-actions"><button id="settingsToggle" class="button secondary" aria-expanded="false" aria-controls="configPanel">透视设置</button><button id="exportBtn" class="button primary" disabled>导出全部结果</button></div></div>
-      <nav id="fileTabs" class="file-tabs" role="tablist" aria-label="按文件查看透视表"></nav>
+      <details class="file-rail" open><summary>文件与来源</summary><nav id="fileTabs" class="file-tabs" role="tablist" aria-label="按文件查看透视表"></nav><a href="#sources">工作表与表头</a></details>
       <aside id="configPanel" class="config-panel card" hidden>
         <div class="panel-heading"><h3>透视设置</h3><span id="configScopeHint" class="helper">设置应用到全部文件，各文件仍独立统计。</span></div>
         <fieldset id="configFields">
@@ -34,7 +34,7 @@
       <details id="summaryPanel" class="summary-panel card"><summary>汇总概览<span>展开查看各文件统计</span></summary><div id="summaryContent"></div></details>
       <details id="sources" class="source-panel card"><summary><span><strong id="sourceTitle">数据来源</strong><span id="sourceDescription" class="muted"></span></span><span>选择工作表与表头</span></summary><div id="sourceList" class="source-list"></div><p class="helper">优先选择明细表，避免重复计算已有透视结果。表头支持第 1–20 行。</p></details>
     </section>
-    <footer class="app-footer"><span>JOURNAL <b>·</b> EXCEL WORKSPACE</span><span>文件在本机处理 · 登记记录保存在当前浏览器</span></footer>
+    <details id="migration" class="card"><summary>迁移登记与备注</summary><p>浏览器和内置窗口分别保存登记。先在旧浏览器原地址导出，再在目标窗口导入。已有集合跳过；本页可撤回最近一次新增。</p><button type="button" data-export>导出备份</button><label>导入备份 <input type="file" accept=".json" aria-label="导入登记备份"></label><button data-undo>撤回本次导入</button><output role="status"></output></details><script type="module" src="/migration.js"></script><footer class="app-footer"><span>JOURNAL <b>·</b> EXCEL WORKSPACE</span><span>文件在本机处理 · 登记记录保存在当前浏览器</span></footer>
   </main>
   <dialog id="productDialog" aria-labelledby="productTitle">
     <div class="dialog-header"><div><h2 id="productTitle">商品筛选</h2><p class="dialog-subtitle">勾选要显示的商品。取消勾选会从统计和导出中隐藏该商品。</p></div><button type="button" class="close-dialog icon-button" aria-label="关闭商品筛选">×</button></div>

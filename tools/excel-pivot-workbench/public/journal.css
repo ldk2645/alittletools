@@ -1,0 +1,27 @@
+:root,:host{--jw-primary:#217346;--jw-hover:#185c37;--jw-accent:#107c41;--jw-selected:#e7f2ea;--jw-bg:#f5f7f6;--jw-surface:#fff;--jw-text:#172e3d;--jw-muted:#536678;--jw-border:#dce6e1;--jw-danger:#b42318;--jw-warning:#965900;--jw-row:40px}
+[data-jw-density=compact]{--jw-row:32px}
+[data-jw-density=comfortable]{--jw-row:48px}
+[data-jw-dark=true]{color-scheme:dark;--jw-bg:#141e1a;--jw-surface:#213129;--jw-text:#eef5ef;--jw-muted:#bfcec4;--jw-border:#4a6153;--jw-selected:#274e37;--jw-danger:#ffada7;--jw-warning:#ffce86}
+
+body{background:var(--jw-bg);color:var(--jw-text);font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+:focus-visible{outline:3px solid #48a16f;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important}}
+[data-jw-dark=true] :is(main,header,section,aside,nav,dialog,details,div,label,fieldset,summary,table,tbody,thead,tfoot,td,th,select,input,textarea,button){background-color:var(--jw-surface);color:var(--jw-text);border-color:var(--jw-border)}
+[data-jw-dark=true] :is(strong,small,p,span,h1,h2,h3,a,li){color:var(--jw-text)}
+[data-jw-dark=true] :is(.negative,.warn){color:var(--jw-danger)}
+[data-jw-dark=true] :is(.registered,.primary,.brand-icon,.journal-mark){background-color:#185c37;color:white}
+
+.jw-settings{background:var(--jw-surface);color:var(--jw-text);border:1px solid var(--jw-border);border-radius:7px;padding:7px 12px;cursor:pointer}
+.jw-dialog{width:min(460px,95vw);max-height:85vh;overflow:auto;background:var(--jw-surface);color:var(--jw-text);padding:24px;border:1px solid var(--jw-border);border-radius:12px}
+.jw-dialog::backdrop{background:#122c205c}
+.jw-dialog label{display:grid;gap:4px;margin:12px 0}.jw-dialog select{width:100%}
+.jw-dialog footer{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.jw-dialog p{margin-block:8px}
+
+table td{height:var(--jw-row);font-variant-numeric:tabular-nums}
+.jw-dialog select,.jw-dialog button{min-height:36px}
+[data-jw-density=compact] :is(th,td,.node-head){padding-block:4px}
+[data-jw-density=comfortable] :is(th,td,.node-head){padding-block:12px}
+
+.jw-settings{margin-inline:4px}
+@media(max-width:800px){.topbar{flex-wrap:wrap}.jw-dialog{padding:16px}}

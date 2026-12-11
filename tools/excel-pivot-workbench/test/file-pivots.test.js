@@ -1,15 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import ExcelJS from 'exceljs';
 import { parseFiles, catalog } from '../src/workbooks.js';
 import { buildFilePivots } from '../src/file-pivots.js';
 import { exportFilesWorkbook } from '../src/export.js';
 import { markStorageKey, fitWidths } from '../public/table-layout.js';
 
-async function inputs() {
-  return Promise.all(['抖音.xlsx', '京东.xlsx', '生态链.xlsx', '天猫.xlsx'].map(async name => ({ name, buffer: await readFile(new URL('../../' + name, import.meta.url)) })));
-}
+import {syntheticFiles as inputs} from './fixtures.mjs';
 test('each imported file owns its totals and registration, including identical product groups', async () => {
   const dataset = await parseFiles(await inputs());
   const cards = buildFilePivots(dataset, catalog(dataset).selections);

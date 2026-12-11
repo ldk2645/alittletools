@@ -1,6 +1,6 @@
 {
   "name": "journal-pivot-workbench",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "本地 Excel 数据透视与标记工作台",
   "type": "module",

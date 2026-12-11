@@ -15,8 +15,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Excel 透视工作台")]
 [assembly: AssemblyProduct("Excel 透视工作台")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 internal static class Program {
     internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
@@ -91,7 +91,7 @@ internal sealed class Bundle {
     private void Log(string filename, string value) { if (value == null) return; lock (logGate) File.AppendAllText(Path.Combine(Logs, filename), value + Environment.NewLine, Encoding.UTF8); }
     private void Extract(CancellationToken cancel) {
         string cache = Path.Combine(DataRoot, "releases"); Directory.CreateDirectory(cache);
-        string release = Path.Combine(cache, "1.3.0-" + BuildInfo.Id);
+        string release = Path.Combine(cache, "1.4.0-" + BuildInfo.Id);
         appRoot = Path.Combine(release, "app");
         if (File.Exists(Path.Combine(release, ".ready")) && File.Exists(Path.Combine(release, "node.exe"))) return;
         string staging = Path.Combine(cache, ".extract-" + Guid.NewGuid().ToString("N"));
@@ -206,7 +206,7 @@ internal sealed class Bundle {
         byte[] exported = Http(Url + "/api/export-files", body);
         if (exported.Length < 1000 || exported[0] != 80 || exported[1] != 75) throw new Exception("导出文件无效。");
         File.WriteAllBytes(Path.Combine(DataRoot, "exe-smoke-export.xlsx"), exported);
-        return new Dictionary<string, object> { { "version", "1.3.0" }, { "buildId", BuildInfo.Id }, { "url", Url }, { "files", cards.Count }, { "records", records }, { "groups", groups }, { "total", total }, { "nodePid", child.Id }, { "page", "passed" }, { "separateFilePivots", "passed" }, { "registrationExport", "passed" } };
+        return new Dictionary<string, object> { { "version", "1.4.0" }, { "buildId", BuildInfo.Id }, { "url", Url }, { "files", cards.Count }, { "records", records }, { "groups", groups }, { "total", total }, { "nodePid", child.Id }, { "page", "passed" }, { "separateFilePivots", "passed" }, { "registrationExport", "passed" } };
     }
 }
 
@@ -245,8 +245,8 @@ internal sealed class ManagerForm : Form {
         try {
             await Task.Run(() => bundle.Start(cancellation.Token));
             if (closing) return;
-            status.Text = "服务运行中 · v1.3.0"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
-            toggle.Text = "停止服务"; toggle.Enabled = true; browser.Enabled = true; if (autoOpen) OpenBrowser();
+            status.Text = "服务运行中 · v1.4.0"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
+            toggle.Text = "停止服务"; toggle.Enabled = true; browser.Enabled = true; if (autoOpen) BusinessWindow.Open(this, bundle.Url, bundle.DataRoot);
             if (windowTest) {
                 File.WriteAllText(Path.Combine(bundle.DataRoot, "window-test.json"), Program.Serialize(new { passed = true, shown = Visible, handleCreated = IsHandleCreated, browserEnabled = browser.Enabled, stopEnabled = toggle.Enabled, url = bundle.Url }), Encoding.UTF8);
                 Close();

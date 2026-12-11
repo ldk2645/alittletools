@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("淘宝经营汇总")]
 [assembly: AssemblyProduct("淘宝经营汇总")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 internal static class Launcher {
     private const string Title = "淘宝经营汇总";
@@ -26,6 +26,7 @@ internal static class Launcher {
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
             };
+            start.EnvironmentVariables["TAOBAO_UI_DIR"]=Path.GetDirectoryName(bundle);
             start.EnvironmentVariables.Remove("NODE_OPTIONS");
             start.EnvironmentVariables.Remove("NODE_PATH");
             using (var process = Process.Start(start)) {
@@ -37,10 +38,18 @@ internal static class Launcher {
                         || address.Scheme != "http" || address.Host != "127.0.0.1") {
                         throw new IOException("本地服务启动失败。");
                     }
+                    var health=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(new Uri(address,"api/health"));
+                    health.Proxy=null;health.Timeout=5000;
+                    using(var reply=health.GetResponse())
+                    using(var input=new StreamReader(reply.GetResponseStream())) {
+                        var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+                        var data=serializer.Deserialize<System.Collections.Generic.Dictionary<string,object>>(input.ReadToEnd());
+                        if((string)data["app"]!="taobao-performance" || Convert.ToInt32(data["pid"])!=process.Id)throw new IOException("本机服务身份核对失败。");
+                    }
                     if (readyFile != null) File.WriteAllText(readyFile, address.AbsoluteUri);
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
-                    using (var manager = MakeWindow(address, readyFile == null)) Application.Run(manager);
+                    using (var manager = MakeWindow(address, readyFile == null, Path.GetDirectoryName(bundle))) Application.Run(manager);
                 } finally {
                     if (!process.HasExited) {
                         process.Kill();
@@ -56,7 +65,7 @@ internal static class Launcher {
         }
     }
 
-    private static Form MakeWindow(Uri address, bool autoOpen) {
+    private static Form MakeWindow(Uri address, bool autoOpen, string dataRoot) {
         var window = new Form {
             Text = Title,
             ClientSize = new Size(410, 135),
@@ -71,7 +80,7 @@ internal static class Launcher {
         open.Click += (sender, args) => Open(address);
         link.LinkClicked += (sender, args) => Open(address);
         close.Click += (sender, args) => window.Close();
-        if (autoOpen) window.Shown += (sender, args) => Open(address);
+        if (autoOpen) window.Shown += (sender, args) => BusinessWindow.Open(window, address.AbsoluteUri, dataRoot);
         window.Controls.AddRange(new Control[] { label, link, open, close });
         return window;
     }

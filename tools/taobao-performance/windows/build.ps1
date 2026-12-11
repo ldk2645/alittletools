@@ -1,7 +1,8 @@
-param([string]$OutputPath)
+﻿param([string]$OutputPath)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-if (-not $OutputPath) { $OutputPath = Join-Path $projectRoot '.runtime\taobao-performance-v1.0.1-win-x64.exe' }
+$version = (Get-Content -Raw -Encoding UTF8 (Join-Path $projectRoot 'package.json') | ConvertFrom-Json).version
+if (-not $OutputPath) { $OutputPath = Join-Path $projectRoot ('.runtime\taobao-performance-' + $version + '-win-x64.exe') }
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $compiler)) { throw 'The Windows x64 .NET Framework compiler is required.' }
@@ -11,12 +12,15 @@ $build = Join-Path $projectRoot '.runtime'
 [void][IO.Directory]::CreateDirectory((Split-Path -Parent $OutputPath))
 $arguments = @(
     '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/codepage:65001',
-    ('/out:' + $OutputPath),
+    ('/out:' + $OutputPath), ('/win32manifest:' + (Join-Path $PSScriptRoot 'app.manifest')),
     ('/resource:' + (Join-Path $build 'payload.zip') + ',payload.zip'),
-    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll','/reference:System.Web.Extensions.dll',
     '/reference:System.IO.Compression.dll', '/reference:System.IO.Compression.FileSystem.dll',
     (Join-Path $PSScriptRoot 'Launcher.cs'), (Join-Path $build 'BuildInfo.cs')
 )
+$shared = Join-Path $projectRoot '../../shared-ui'
+. (Join-Path $shared 'windows/Sdk.ps1')
+$arguments += Get-JournalShellArguments (Join-Path $projectRoot '.runtime') (Join-Path $shared 'icons/taobao.ico')
 & $compiler @arguments
 if ($LASTEXITCODE -ne 0) { throw 'EXE compilation failed.' }
 $file = [IO.File]::OpenRead($OutputPath)

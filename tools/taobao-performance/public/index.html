@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-journal="taobao">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
   <title>淘宝经营汇总</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
-</head>
+<link rel="stylesheet" href="/journal.css"><script defer src="/journal.js"></script><script defer src="/grid.js"></script><script defer src="/analysis-ui.js"></script></head>
 <body>
 <header class="topbar">
   <div class="brand"><span class="journal-mark" aria-hidden="true">J<span>·</span></span><h1>淘宝经营汇总</h1></div>
@@ -37,11 +37,13 @@
       <button id="export" type="button" class="secondary">导出 CSV</button>
     </div>
     <div id="metrics" class="metrics" aria-label="经营指标"></div>
+    <details class="panel analysis"><summary>销售排名与亏损分析</summary><p id="loss-kpi"></p><div class="chart-grid"><section><h3>销售额排名（元）</h3><div id="rank-sales"></div></section><section><h3>履约毛利率（正负见数值）</h3><div id="rank-margin"></div></section><section><h3>履约亏损排名（元）</h3><div id="rank-loss"></div></section><section><h3>原因与线索（型号可重复计入不同标签）</h3><div id="rank-reason"></div></section></div></details>
     <section class="panel table-panel" aria-labelledby="table-title">
       <div class="section-header">
         <h2 id="table-title">型号汇总</h2>
         <p id="scope"></p>
       </div>
+      <div class="grid-tools"><input id="model-search" type="search" aria-label="查找型号" placeholder="查找型号"><select aria-label="亏损与原因筛选" id="loss-filter"></select><select aria-label="型号排序" id="model-sort"><option value="">型号顺序</option><option value="sales">销售额从高到低</option><option value="loss">履约毛利从低到高</option></select><label>型号列宽 <input type="range" min="140" max="420" value="220" id="model-width"></label></div><p id="table-count"></p><div class="grid-tools" id="model-copy"></div><small>原始毛利率按小数复制；选区仅含可见数据行。点击型号查看分析。</small>
       <div class="table-scroll" tabindex="0" aria-label="型号汇总表，可横向滚动">
         <table>
           <thead>
@@ -59,6 +61,11 @@
       <ul id="insights"></ul>
     </section>
   </section>
-</main>
+<dialog id="detail" aria-labelledby="detail-title"><button id="close-detail">关闭</button><h2 id="detail-title"></h2><p id="evidence"></p>
+<div class="grid-tools" id="loss-copy"></div><table><thead><tr><th>指标</th><th>金额（元）</th></tr></thead><tbody id="loss-lines"></tbody></table>
+<details><summary>部门毛利调节过程（完整核对时显示）</summary><ol id="waterfall"></ol></details><label>人工原因（仅本次工作簿，随汇总 CSV 导出）<input id="manual"></label><button id="reset-manual">恢复自动</button>
+<h3>原始订单号追溯</h3><p id="order-summary"></p><p id="order-issues"></p><p>仅用于人工查询。粘贴到 Excel 前将目标列设为文本，以保留长单号和前导零。</p>
+<select id="order-filter" aria-label="订单原因"><option value="confirmed">已确认亏损</option><option>进销亏损</option><option>履约毛利为负</option><option>部门毛利为负</option><option value="">全部已关联记录</option></select>
+<button id="copy-some">复制勾选单号</button><button id="copy-all">复制当前筛选全部单号</button><span id="copy-status" role="status"></span><div class="table-scroll"><table><thead><tr><th>选择</th><th>原始订单号</th><th>原因 / 状态</th><th>进销差额</th><th>履约毛利</th><th>部门毛利</th><th>来源行</th><th>复制</th></tr></thead><tbody id="orders"></tbody></table></div></dialog></main>
 </body>
 </html>

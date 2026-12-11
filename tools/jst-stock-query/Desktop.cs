@@ -123,8 +123,10 @@ internal sealed class StockWindow : Form
         Font = new Font("Microsoft YaHei UI", 9F);
         ClientSize = new Size(1180, 800);
         MinimumSize = new Size(650, 480);
-        StartPosition = FormStartPosition.CenterScreen;
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 39, WrapContents = false, Padding = new Padding(7, 3, 0, 0), BackColor = Color.FromArgb(234, 243, 238) };
+        JournalWindowState.Attach(this,Program.DataDirectory,Screen.PrimaryScreen);
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        AutoScaleMode=AutoScaleMode.Dpi;
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = new Padding(7, 3, 0, 0), BackColor = Color.FromArgb(234, 243, 238) };
         bar.Controls.AddRange(new Control[] { home, select, status });
         Controls.Add(view);
         Controls.Add(bar);

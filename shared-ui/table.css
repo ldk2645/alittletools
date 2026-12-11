@@ -1,0 +1,4 @@
+table td{height:var(--jw-row);font-variant-numeric:tabular-nums}
+.jw-dialog select,.jw-dialog button{min-height:36px}
+[data-jw-density=compact] :is(th,td,.node-head){padding-block:4px}
+[data-jw-density=comfortable] :is(th,td,.node-head){padding-block:12px}

@@ -89,3 +89,8 @@ dialog { box-shadow: 0 20px 65px #172e3d25; }
 }
 
 #columns { grid-template-columns: repeat(auto-fit, minmax(min(11rem,100%),1fr)); }
+
+#three{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+#three>div{background:var(--jw-surface);padding:12px;border:1px solid var(--jw-border);border-radius:10px;min-width:0}
+#branches,#products{display:grid;gap:6px;margin:8px 0}#three [aria-pressed=true]{border-color:var(--jw-accent);font-weight:700}
+@media(max-width:1100px){#three{grid-template-columns:minmax(0,1fr)}}

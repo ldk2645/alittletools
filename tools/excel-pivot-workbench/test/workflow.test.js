@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readdir, readFile, mkdtemp, rm } from 'node:fs/promises';
+import { writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import ExcelJS from 'exceljs';
 import { parseFiles, catalog, selectRows, schema } from '../src/workbooks.js';
@@ -10,11 +10,8 @@ import { buildPivot } from '../src/pivot.js';
 import { exportWorkbook } from '../src/export.js';
 const folder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const config = { rows: ['商品名称', '颜色及规格'], column: '来源文件', metric: '数量', aggregation: 'sum', filters: [] };
-async function samples() {
-  const names = (await readdir(folder)).filter(n => ['抖音.xlsx', '京东.xlsx', '生态链.xlsx', '天猫.xlsx'].includes(n)).sort();
-  return Promise.all(names.map(async name => ({ name, buffer: await readFile(path.join(folder, name)) })));
-}
-test('all four real samples select raw detail sheets and reconcile to existing pivots', async () => {
+import {syntheticFiles as samples} from './fixtures.mjs';
+test('all four synthetic samples select raw detail sheets and reconcile to existing pivots', async () => {
   const d = await parseFiles(await samples()); d.id = 'test';
   const cat = catalog(d); assert.equal(cat.files.length, 4);
   for (const f of d.files) {
@@ -66,6 +63,8 @@ test('export retains totals, color marks, notes, exact order strings and workboo
 test('HTTP flow handles multipart upload, filtering, drilldown, export and invalid inputs', async t => {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'journal-workflow-'));
   process.env.JOURNAL_DATA_DIR = dataDir;
+  process.env.JOURNAL_SAMPLE_DIR = dataDir;
+  for(const f of await samples())await writeFile(path.join(dataDir,f.name),f.buffer);
   const { startServer } = await import('../server.js');
   t.after(() => rm(dataDir, { recursive: true, force: true }));
   const server = await startServer(0, false); t.after(() => new Promise(resolve => server.close(resolve)));

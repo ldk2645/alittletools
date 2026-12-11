@@ -3,8 +3,13 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { InputError, maxUpload, readReport } from './src/report.js';
 
+import {preferences} from './src/preferences.js';
 const token = randomBytes(24).toString('hex');
 const files = {
+  '/journal.css': ['journal.css','text/css; charset=utf-8'],
+  '/journal.js': ['journal.js','text/javascript; charset=utf-8'],
+  '/analysis-ui.js':['analysis-ui.js','text/javascript; charset=utf-8'],
+  '/grid.js': ['grid.js','text/javascript; charset=utf-8'],
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
@@ -44,6 +49,11 @@ const server = createServer(async (request, response) => {
   response.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
   if (request.headers.host !== host) return json(response, 403, { error: '请通过本机工作台地址打开。' });
   const route = request.url;
+  if(route==='/api/appearance' && ['GET','PUT'].includes(request.method)){
+    if(request.headers['x-workbench-token']!==token)return json(response,403,{error:'需要工作台会话'});
+    try{return json(response,200,await preferences(request))}catch{return json(response,400,{error:'显示设置未保存'})}
+  }
+  if(request.method==='GET'&&route==='/api/health')return json(response,200,{app:'taobao-performance',pid:process.pid});
   if (request.method === 'POST' && route === '/api/import') return importFile(request, response);
   if (request.method === 'GET' && Object.hasOwn(files, route)) {
     try {
