@@ -1,10 +1,16 @@
 # 淘宝经营汇总
 
+## Journal Workspace 1.1.0
+
+双击 Windows x64 EXE，内置 WebView2 会打开业务页面。状态栏可切换到系统浏览器，也可用下方源码启动命令打开本机地址。EXE 内含 Node.js。 内置窗口需要 Microsoft Edge WebView2 Runtime。导入后选择经营者和平台，点击型号旁的「分析」查看进销、毛利调节和原始订单号。表内查找只改变当前显示；CSV 导出该经营者与平台下的完整结果。关闭前导出需要保留的补录。
+
+在「显示设置」选择主题、行密度和缩放。窗口正常位置与最大化状态分别保存。Windows 构建页提供独立下载，选择成功运行中的 taobao-performance-win-x64 工件。[Windows 构建](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [迁移与回退](../../docs/ui-modernization/MIGRATION.md) · [测试报告](../../docs/ui-modernization/TEST_REPORT.md)
+
 导入绩效明细工作簿，按四级经营者及平台筛选，生成型号经营汇总、费用合计和亏损线索。支持普通和 Agile 打开密码加密的 `.xlsx`。
 
 ## 使用
 
-1. 从 [v1.0.1 Release](https://github.com/ldk2645/alittletools/releases/tag/taobao-performance-v1.0.1) 下载 Windows x64 EXE，双击后使用打开的浏览器页面。
+1. 下载本页上方构建中的 Windows x64 EXE，双击打开工作台。
 2. 选择绩效明细工作簿。如文件有打开密码，填写后点击「导入工作簿」。
 3. 选择四级经营者和平台。绩效表中的淘宝通常显示为「淘宝天猫」。
 4. 在扣罚说明栏补录账单原因。点击「导出 CSV」保存当前结果和补录内容，可用 Excel 打开。

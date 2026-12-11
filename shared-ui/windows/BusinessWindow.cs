@@ -10,7 +10,17 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 internal static class BusinessWindow {
+    private static string ProbePath() {
+        string[] args=Environment.GetCommandLineArgs();
+        int i=Array.IndexOf(args,"--native-result");
+        return i>=0 && i+1<args.Length?Path.GetFullPath(args[i+1]):null;
+    }
+    private static void Probe(string stage) {
+        string file=ProbePath();
+        if(file!=null)File.AppendAllText(file,stage+Environment.NewLine);
+    }
     internal static void Open(Form owner, string url, string dataRoot) {
+        Probe("service-ready");
         Uri origin = new Uri(url);
         if (origin.Scheme != "http" || origin.Host != "127.0.0.1") throw new ArgumentException("无效的本机地址");
         ResolveEventHandler resolver = (s, e) => {
@@ -28,6 +38,8 @@ internal static class BusinessWindow {
             // Keeping the manager alive preserves its owned server and its fallback controls.
             if (Show(owner, origin, dataRoot, sdk)) owner.BeginInvoke(new Action(owner.Close));
         } catch (Exception e) {
+            Probe("shell-failed "+e.GetType().Name+" "+e.HResult);
+            if(ProbePath()!=null){owner.BeginInvoke(new Action(owner.Close));return;}
             if (MessageBox.Show(owner, "内置窗口启动失败。使用本机浏览器打开？\n" + e.GetType().Name, owner.Text, MessageBoxButtons.YesNo) == DialogResult.Yes)
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         } finally { AppDomain.CurrentDomain.AssemblyResolve -= resolver; }
@@ -51,7 +63,13 @@ internal static class BusinessWindow {
             var fallback = new ToolStripButton("在浏览器打开");
             bool external = false;
             fallback.Click += (s,e) => { try { Process.Start(new ProcessStartInfo(origin.AbsoluteUri) { UseShellExecute=true }); external=true; window.Close(); } catch(Exception) { status.Text="无法打开浏览器"; } };
-            strip.Items.AddRange(new ToolStripItem[]{status,retry,fallback});
+            var diagnostics=new ToolStripButton("诊断信息");
+            diagnostics.Click+=(s,e)=>{
+                string logs=Path.Combine(dir,"logs");
+                if(Directory.Exists(logs))Process.Start(new ProcessStartInfo(logs){UseShellExecute=true});
+                else MessageBox.Show(window,status.Text+"\n"+Assembly.GetExecutingAssembly().GetName().Name+" "+Assembly.GetExecutingAssembly().GetName().Version,"本次启动状态");
+            };
+            strip.Items.AddRange(new ToolStripItem[]{status,new ToolStripStatusLabel("v"+Assembly.GetExecutingAssembly().GetName().Version.ToString(3)),retry,diagnostics,fallback});
             window.Controls.Add(view); window.Controls.Add(strip);
             Func<System.Threading.Tasks.Task> start = async () => {
                 retry.Enabled = false;
@@ -65,10 +83,21 @@ internal static class BusinessWindow {
                         core.Settings.IsWebMessageEnabled=false; core.Settings.AreHostObjectsAllowed=false;
                         core.NewWindowRequested += (s,e)=>e.Handled=true;
                         core.NavigationStarting += (s,e)=> { Uri u; e.Cancel=!Uri.TryCreate(e.Uri,UriKind.Absolute,out u)||u.GetLeftPart(UriPartial.Authority)!=origin.GetLeftPart(UriPartial.Authority); };
-                        core.NavigationCompleted += (s,e)=> { status.Text=e.IsSuccess?"就绪 · 本机工作区":"页面加载失败 · "+e.WebErrorStatus;retry.Enabled=!e.IsSuccess; };
+                        core.NavigationCompleted += async (s,e)=> {
+                            if(ProbePath()!=null) {
+                                try {
+                                    string ready=await core.ExecuteScriptAsync("document.readyState");
+                                    string hasWorkspace=await core.ExecuteScriptAsync("Boolean(document.querySelector('main') && document.querySelector('.jw-settings'))");
+                                    Probe(e.IsSuccess&&hasWorkspace=="true"?"PASS business DOM "+ready:"FAIL navigation "+e.WebErrorStatus);
+                                    window.WindowState=FormWindowState.Maximized;window.WindowState=FormWindowState.Normal;
+                                }catch(Exception ex){Probe("probe-failed "+ex.GetType().Name);}
+                                window.BeginInvoke(new Action(window.Close));return;
+                            } status.Text=e.IsSuccess?"就绪 · 本机工作区":"页面加载失败 · "+e.WebErrorStatus;retry.Enabled=!e.IsSuccess; };
                     }
-                    status.Text="正在加载本机页面";view.CoreWebView2.Navigate(origin.AbsoluteUri);
-                } catch(Exception e) { if (!window.IsDisposed) { status.Text="初始化失败 · "+e.GetType().Name;retry.Enabled=true; } }
+                    Probe("webview-initialized");status.Text="正在加载本机页面";view.CoreWebView2.Navigate(origin.AbsoluteUri);
+                } catch(Exception e) { if (!window.IsDisposed) { Probe("runtime-failed "+e.GetType().Name+" "+e.HResult);
+                    status.Text="初始化失败 · "+e.GetType().Name+"，请检查 Edge WebView2 Runtime 或使用浏览器";retry.Enabled=true;
+                    if(ProbePath()!=null)window.BeginInvoke(new Action(window.Close)); } }
             };
             retry.Click += async (s,e)=>await start();window.Shown += async(s,e)=>await start();
             window.ShowDialog(owner);return !external;

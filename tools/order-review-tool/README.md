@@ -1,7 +1,14 @@
 # Excel 审单工作台
-Windows 本地审单工具。[下载 Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2)。EXE 内置 Node.js，无需另装。
 
-双击 Windows x64 测试 EXE 会打开管理窗口和本机网页。关闭管理窗口即可停止服务。源码运行需要 Node.js 20 或更新版本，在本工具目录运行：
+## Journal Workspace 0.3.0
+
+双击 Windows x64 EXE，内置 WebView2 会打开业务页面。状态栏可切换到系统浏览器，也可用下方源码启动命令打开本机地址。EXE 内含 Node.js。 内置窗口需要 Microsoft Edge WebView2 Runtime。默认打开树视图；顶部可切换三栏视图。视图共享当前筛选、备注和选择。缩放沿用原选择器。
+
+在「显示设置」选择主题、行密度和缩放。窗口正常位置与最大化状态分别保存。Windows 构建页提供独立下载，选择成功运行中的 order-review-tool-win-x64 工件。[Windows 构建](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [迁移与回退](../../docs/ui-modernization/MIGRATION.md) · [测试报告](../../docs/ui-modernization/TEST_REPORT.md)
+
+Windows 本地审单工具。[旧版 Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2)。EXE 内置 Node.js，无需另装。
+
+双击 Windows x64 EXE 会打开内置业务窗口。关闭管理窗口即可停止服务。源码运行需要 Node.js 20 或更新版本，在本工具目录运行：
 
 ```sh
 npm ci

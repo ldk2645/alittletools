@@ -7,6 +7,12 @@ export const lossRules = {
   warehouse:{label:'仓储服务费（含于物流）',fields:['仓储服务费'],status:'clue'},
   penalty:{label:'平台扣罚',fields:['平台扣罚'],status:'clue'},
   interest:{label:'资金利息调整',fields:['订单标识','原始订单号','ERP订单号'],status:'clue'},
+  platformFee:{label:'平台费用',fields:['平台费用(元)'],status:'clue'},
+  marketing:{label:'推广成本',fields:['推广成本'],status:'clue'},
+  afterSale:{label:'售后成本',fields:['售后成本'],status:'clue'},
+  priceProtection:{label:'价保差额待核证',fields:['销售价保'],status:'unavailable'},
+  costAdjustment:{label:'成本调整待核证',fields:['商品成本返还'],status:'unavailable'},
+  otherAdjustment:{label:'其他调整待核证',fields:['其它绩效金额调整(元)'],status:'unavailable'},
   reverse:{label:'退货关联',fields:['订单标识'],status:'clue'}
 };
 export const cents=n=>Math.round((Math.abs(n)+Number.EPSILON)*100)*Math.sign(n);
@@ -29,6 +35,7 @@ export function recordAnalysis(state,row,c,n,type) {
   if(n.penalty<0)state.tags.add('penalty');
   if(type==='调整列'&&[c.originalOrder,c.erpOrder].some(i=>i&&cell(i).text.includes('资金利息')))state.tags.add('interest');
   if(n.logistics>0)state.tags.add('logistics');
+  for(const [field,rule] of [['platformFee','platformFee'],['promotion','marketing'],['afterSale','afterSale']])if(optionalCents(cell(c[field]))>0)state.tags.add(rule);
   if(n.warehouse>0)state.tags.add('warehouse');
   const interest=type==='调整列'&&[c.originalOrder,c.erpOrder].some(i=>i&&cell(i).text.includes('资金利息'));
   addLedger(state,k=>optionalCents(cell(c[k])),trade,interest);

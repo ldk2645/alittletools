@@ -1,10 +1,16 @@
 # Excel 透视工作台
 
+## Journal Workspace 1.4.0
+
+双击 Windows x64 EXE，内置 WebView2 会打开业务页面。状态栏可切换到系统浏览器，也可用下方源码启动命令打开本机地址。EXE 内含 Node.js。 内置窗口需要 Microsoft Edge WebView2 Runtime。展开左侧文件导航选择工作簿，右侧设置调整行、列和筛选。跨浏览器搬迁登记时先从原地址导出，再在内置窗口导入。
+
+在「显示设置」选择主题、行密度和缩放。窗口正常位置与最大化状态分别保存。Windows 构建页提供独立下载，选择成功运行中的 excel-pivot-workbench-win-x64 工件。[Windows 构建](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [迁移与回退](../../docs/ui-modernization/MIGRATION.md) · [测试报告](../../docs/ui-modernization/TEST_REPORT.md)
+
 Windows 本地工具。批量导入 .xlsx 后，各文件独立生成透视表，默认按商品与规格汇总数量。支持单表或多表商品筛选、筛选记忆、圆点登记和结果导出。
 
 ## 下载
 
-在 [v1.3.0 发布页](https://github.com/ldk2645/alittletools/releases/tag/v1.3.0) 下载 Windows x64 EXE。双击启动，程序自带 Node.js，内置示例为合成数据。
+旧版可在 [v1.3.0 发布页](https://github.com/ldk2645/alittletools/releases/tag/v1.3.0) 下载 Windows x64 EXE。双击启动，程序自带 Node.js，内置示例为合成数据。
 
 ## 从源码运行
 

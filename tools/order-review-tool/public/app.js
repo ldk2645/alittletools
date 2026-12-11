@@ -61,6 +61,7 @@ async function copyCode(code){
 function renderNode(n,parent,parentCodes){
  const root=n.kind==='class',sku=n.kind==='sku',card=el('div',undefined,root?'root':'node'),head=el('div',undefined,'node-head'),tools=el('div',undefined,'node-tools');
  const {opened,toggle}=disclosure(n.id,n.title,n.rows.length+' / '+n.source.length+' 单',!sku);
+ if(sku)card.dataset.productSearch=[n.title,...n.rows.map(r=>r.productName)].join(' ').toLowerCase();
  if(sku)toggle.append(el('span',[...new Set(n.rows.map(r=>r.productName))].join(' / '),'product-name'));
  head.append(toggle,tools);card.append(head);
  if(!sku)tools.append(filterTools(n));
@@ -122,7 +123,11 @@ function drawColumns(){
  detail.append(btn('编辑本节点编码汇集',()=>pickCodes(chosen,codes,view().collection||[],next=>saveCodes(chosen,next))));
 }
 $('view-mode').onchange=()=>{try{localStorage.setItem('journal.review.mode.v1',$('view-mode').value)}catch{}drawColumns()};
-$('review-search').oninput=drawColumns;
+function searchTree(){
+ const term=$('review-search').value.trim().toLowerCase();
+ for(const node of $('tree').querySelectorAll('[data-product-search]'))node.hidden=!!term&&!node.dataset.productSearch.includes(term);
+}
+$('review-search').oninput=()=>{searchTree();drawColumns()};
 function render(){
  model=tree(data.orders,view());$('globalBar').replaceChildren(filterTools(null));
  const [sub,other]=model.roots,visible=model.rows,pdd=other.rows.filter(r=>r.family==='拼多多').length,issues=[...model.warnings,...data.warnings];
@@ -130,7 +135,7 @@ function render(){
  $('stats').replaceChildren(...stats.map(([k,v])=>{const d=el('div',k);d.append(el('strong',String(v)));return d;}));
  $('issues').hidden=!issues.length;$('issues').querySelector('summary').textContent='查看 '+issues.length+' 条异常与筛选提示'+(model.warnings.length?' · '+model.warnings[0]:'');
  const details=$('issues').querySelector('div');details.replaceChildren();for(const msg of issues)details.append(el('p',msg));
- $('tree').replaceChildren(...model.roots.map(n=>renderNode(n)));renderPresets();drawColumns();
+ $('tree').replaceChildren(...model.roots.map(n=>renderNode(n)));renderPresets();searchTree();drawColumns();
 }
 const fields={tags:'标签',productCode:'商品编码',productName:'商品名称',orderId:'线上订单号',platform:'平台',exceptionType:'异常类型'};
 function drawMap(info){

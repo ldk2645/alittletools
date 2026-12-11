@@ -25,6 +25,12 @@ export function addLedger(state,read,trade,isInterest){
   equal(v.afterFinance,[v.afterLabor,minus(v.finance)]),equal(v.afterDigital,[v.afterFinance]),
   equal(v.afterOther,[v.afterDigital]),equal(v.department,[v.afterOther,minus(v.tax)])
  ];
+ const stageNames=['加补贴余额','减销售费用余额','仓配拆分','减履约费用余额','减推广费用余额','减人工费用余额','减财务费用余额','减数字化费用余额','减其他费用余额','部门毛利'];
+ const missing=state.missing??=new Set(),failed=state.failed??=new Set();
+ const base={warehouse:'仓储服务费',logistics:'物流费用(元)',penalty:'平台扣罚',department:'部门毛利'};
+ for(const [k,n] of Object.entries(v))if(n==null)missing.add(ledgerFields[k]||base[k]);
+ if(trade===null)failed.add('销售额、商品成本和进销毛利核对');
+ checks.forEach((ok,i)=>{if(!ok)failed.add(stageNames[i])});
  state.ledgerComplete=(state.ledgerComplete??true)&&checks.every(Boolean);
  part('trade',trade);
  if(!checks.every(Boolean))return;
@@ -39,7 +45,7 @@ export function ledgerResult(state,department){
  const complete=state.ledgerComplete===true&&gap!==null&&Math.abs(gap)<=0.01;
  const negative=complete?parts.filter(p=>p.amount<0).sort((a,b)=>a.amount-b.amount):[];
  const main=negative.filter(p=>p.amount===negative[0]?.amount).map(p=>p.label);
- return {parts,complete,calculated:calculated===null?null:calculated/100,gap,
+ return {parts,complete,missing:[...(state.missing||[])],failed:[...(state.failed||[])],combined:complete&&department<=-0.5&&negative.length>=2,calculated:calculated===null?null:calculated/100,gap,
  main:complete&&department<=-0.5&&main.length?main.join('、'):'主因待核查',
  secondary:complete&&department<=-0.5?negative.filter(p=>!main.includes(p.label)).map(p=>p.label):[]};
 }

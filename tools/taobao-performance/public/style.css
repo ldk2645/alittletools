@@ -157,3 +157,5 @@ tfoot { background: #e5f1e9; }
 thead{z-index:3}.model-link{color:var(--jw-accent);font:inherit;text-align:left;padding:0;border:0;background:transparent;min-height:28px}.model-link:hover{color:var(--jw-hover);text-decoration:underline;background:transparent}
 
 .copy-menu{position:fixed;inset:auto;margin:0;border:1px solid var(--jw-border);border-radius:8px;padding:6px}.copy-menu[open]{display:grid;gap:4px}.model-link{margin-left:8px;font-size:12px}
+
+#models tr>:first-child{min-width:var(--platform-width,82px);width:var(--platform-width,82px)}#models tr>:nth-child(2){left:var(--platform-offset,82px)}

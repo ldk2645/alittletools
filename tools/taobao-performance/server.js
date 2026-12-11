@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { InputError, maxUpload, readReport } from './src/report.js';
 
@@ -33,7 +33,9 @@ async function importFile(request, response) {
     const password = decodeURIComponent(request.headers['x-workbook-password'] || '');
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
-    json(response, 200, await readReport(Buffer.concat(chunks), password));
+    const bytes=Buffer.concat(chunks),report=await readReport(bytes,password);
+    report.workbookId=createHash('sha256').update(bytes).digest('hex');
+    json(response,200,report);
   } catch (error) {
     if (error instanceof InputError) return json(response, 400, { error: error.message });
     json(response, 500, { error: '读取工作簿失败，请重新打开工作台后重试。' });
