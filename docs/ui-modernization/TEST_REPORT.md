@@ -6,7 +6,7 @@
 |---|---|---|
 |透视 1.4.0|19/19；EXE 构建通过|多文件独立透视、筛选、登记、备注、导出、HTTP 错误处理。原先依赖工作区外文件的 7 个用例改用可复现的合成工作簿。|
 |审单 0.3.0|21/21；EXE 构建通过|过滤与分类顺序、去重、节点范围、冲突、汇集与复制。浏览器另测三栏与原树切换。|
-|淘宝 1.1.0|9/9；EXE 构建通过|普通及加密工作簿、错误密码、缺表头、净进销、旧表头、未知成本、利息与扣罚冲回、部门调节、订单关联及长标识。|
+|淘宝 1.2.0|12/12；EXE 构建通过|普通及加密工作簿、错误密码、缺表头、净进销、旧表头、未知成本、利息与扣罚冲回、部门调节、订单关联及长标识。|
 |聚水潭 1.1.0|4/4；EXE 与油猴脚本构建通过|编码拆分、批次限制、零/负库存、无匹配及错误数据；另外在拦截网络的模拟库存页验证脚本面板与重复提示。|
 
 在每个 Node 工具目录分别执行 `npm test` 和 `npm run build:exe`。聚水潭执行 `node --test stock-query.test.js` 和 `.\build.ps1`。根目录执行 `node shared-ui/sync.mjs --check`，并用四个独立 Windows CI 作业验证干净检出构建。现有基线见 [BASELINE](BASELINE.md)。
@@ -25,6 +25,10 @@ node docs/ui-modernization/verify-native.cjs '<EXE 的绝对路径>' --data-dir 
 测试宿主使用上述可写探针目录。初次使用系统临时目录的探针未取得就绪记录；单凭 UI Automation 读取状态栏文本也不能验证页面已经加载。最终结果取自实际 WebView2 DOM。浏览器截图不用于证明原生剪贴板、DPI 或窗口边界。
 
 本机用原样表只读比较了旧版和新版各经营范围的既有汇总字段。保留六个指标、退货、金额精度及既有亏损口径。新字段的覆盖情况与原因见 [字段核查](TAOBAO_FIELD_AUDIT.md)。
+
+### 日报核对
+
+使用本机打包的淘宝 1.2.0 导入两份用户指定的加密明细，复核文件名取密、筛选范围、按元显示、两种毛利率、扣罚说明、退货、日报标签、费用合计、人工批注恢复及 CSV 列宽。两份日报共 18 行，销售额为零时统一显示横线。人工批注保存在本机，CI 构建使用通用分析逻辑。相关测试用例见 tools/taobao-performance/test/daily.test.js。
 
 ## 截图索引
 
@@ -46,7 +50,7 @@ node docs/ui-modernization/verify-native.cjs '<EXE 的绝对路径>' --data-dir 
 |---|---:|---|
 |Excel透视工作台_v1.4.0.exe|46599168|A606AD21B95759BD0510D064027479D478D1D99F8A7D52A41A60B27B7527ABB8|
 |Excel审单工作台_v0.3.0.exe|46580736|DA0597F002B7BF93886F504C83C1930CF6CF7201CF61BAC0E321CF6B7A517E1D|
-|taobao-performance-1.1.0-win-x64.exe|49624576|BBA19B4733732BB413D30D412849F66AEA07B0EBFD2833BA9BD8BE1C5C690E70|
+|淘宝经营汇总_v1.2.0.exe|49628672|9DA5A31B3AEDEB577313ED3735C477827DAC80438362CA51361578DC1332F7B3|
 |JstStockQuery-v1.1.0.exe|890368|388AB43E0D76EB5C0F5BF32A4988EFDB560C3A95014E3A7D9D53154D8EF4E6D8|
 |stock-query.user.js|23249|8FF775574E4A8ADB0AE13CC98CE87F86714CF64B2AD1CA5A432CA569FA0FA801|
 

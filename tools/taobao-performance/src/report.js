@@ -1,3 +1,4 @@
+import {dailyAnalysis} from './daily-analysis.js';
 import {ledgerFields} from './reconciliation.js';
 import {newAnalysis,recordAnalysis,finishAnalysis} from './loss-analysis.js';
 import ExcelJS from 'exceljs';
@@ -20,6 +21,7 @@ const fields = {
 const optional = {
   ...Object.fromEntries(Object.entries(ledgerFields).map(([k,v])=>[k,[v]])),
   originalOrder: ['原始订单号'],
+  transfer: ['调拨操作费'],
   cost: ['商品成本'], gross: ['进销毛利(元)'],
   erpOrder: ['ERP订单号'],
   penaltyNote: ['平台扣罚说明', '扣罚说明', '扣罚原因'],
@@ -142,7 +144,12 @@ function aggregate(book) {
         if (entry.platformPenalty) reasons.push('平台扣罚');
         if (!reasons.length) reasons.push('毛利为负，待核查');
       }
-      return { model, ...amounts, lossAnalysis:finishAnalysis(entry.analysis,amounts), penaltyNote: [...entry.notes].join('；'), loss: reasons.join('+') };
+      const loss = reasons.join('+');
+      return {
+        model, ...amounts, penaltyNote: [...entry.notes].join('；'), loss,
+        lossAnalysis: finishAnalysis(entry.analysis, amounts),
+        daily: dailyAnalysis(entry.analysis, amounts, loss)
+      };
     }),
   }));
   return { sheet: sheet.name, reports, hasOtherFees: Boolean(columns.otherFees) };

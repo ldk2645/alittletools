@@ -161,3 +161,37 @@ thead{z-index:3}.model-link{color:var(--jw-accent);font:inherit;text-align:left;
 .copy-menu{position:fixed;inset:auto;margin:0;border:1px solid var(--jw-border);border-radius:8px;padding:6px}.copy-menu[open]{display:grid;gap:4px}.model-link{margin-left:8px;font-size:12px}
 
 #models tr>:first-child{min-width:var(--platform-width,82px);width:var(--platform-width,82px)}#models tr>:nth-child(2){left:var(--platform-offset,82px)}
+
+.file-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--jw-border);
+  border-radius: 7px;
+  min-height: 38px;
+  padding: 4px 8px;
+  background: var(--jw-surface);
+}
+.file-picker::before {
+  content: "选择文件";
+  flex: none;
+  color: var(--jw-text);
+  background: var(--jw-selected);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+#upload .file-picker { min-width: 0; }
+.file-picker:focus-within { outline: 3px solid var(--jw-accent); }
+.file-picker input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+#file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+#models .annotated { background: #fff1cb; color: #714509; }
+[data-jw-dark=true] #models .annotated { background: #5a431c; color: #fff2cc; }
+#daily-summary { margin: 8px 0; font-weight: 600; }
+#daily-breakdown { margin: 10px 0 14px; }
+#daily-breakdown table { min-width: 530px; }
+#daily-breakdown th:not(:first-child) { text-align: right; }
+#daily-breakdown td { height: auto; padding-block: 5px; }
+#detail #daily-breakdown tbody th { width: auto; }
+#detail #close-detail { float: right; }
+#detail #detail-title { margin-right: 78px; }

@@ -4,14 +4,20 @@ const detailReset=attachGrid($('loss-lines').closest('table'),$('loss-copy'),['�
 const manual=new Map();
 let activeModel=null, orderList=[];
 const cash=v=>v==null?'待核查':formatMoney.format(v);
+function reasonTags(row) {
+  const tags = dailyReason(row).split('+').map(tag => tag.trim()).filter(Boolean);
+  if (row.loss) tags.push(...row.lossAnalysis.confirmed, ...row.lossAnalysis.clues, row.lossAnalysis.main);
+  return new Set(tags);
+}
+
 function displayModels(){
   gridReset();
   const query=$('model-search').value.trim().toLowerCase(),filter=$('loss-filter').value,sort=$('model-sort').value;
-  const visible=report.rows.filter(row=>row.model.toLowerCase().includes(query)&&(!filter||(filter==='loss'?row.loss:row.loss&&[row.lossAnalysis.main,...row.lossAnalysis.confirmed,...row.lossAnalysis.clues].includes(filter))));
+  const visible=report.rows.filter(row=>row.model.toLowerCase().includes(query)&&(!filter||(filter==='loss'?row.loss:reasonTags(row).has(filter))));
   if(sort)visible.sort((a,b)=>sort==='sales'?b.sales-a.sales:a.fulfillment-b.fulfillment);
   $('models').replaceChildren(...visible.map((row,index)=>{
-    const tr=modelRow(row,index),a=row.lossAnalysis;
-    const values=[report.platform,row.model,row.units,row.sales,row.fulfillment,row.department,row.penalty,noteText(row),row.loss,row.returns,row.fulfillmentMargin,row.departmentMargin,workbook.hasOtherFees?row.otherFees:null];
+    const tr=modelRow(row,index);
+    const values=[report.platform,row.model,row.units,row.sales,row.fulfillment,row.department,row.penalty,noteText(row),dailyReason(row),row.returns,row.fulfillmentMargin,row.departmentMargin,workbook.hasOtherFees?row.otherFees:null];
     values.forEach((v,i)=>{tr.cells[i].dataset.raw=v??'';if(typeof v==='number')tr.cells[i].dataset.number=''});
     const button=element('button','分析','model-link');button.onclick=()=>openAnalysis(row);tr.cells[1].append(button);return tr;
   }));
@@ -25,8 +31,12 @@ function bars(target,entries,format){
 function refreshAnalysis(){
   const losses=report.rows.filter(r=>r.loss),negative=report.rows.filter(r=>r.fulfillment<=-0.5);
   $('loss-kpi').textContent='亏损型号 '+losses.length+' 个 · 按元显示为负的履约毛利合计 '+cash(negative.reduce((s,r)=>s+r.fulfillment,0))+' 元';
-  const counts=new Map();for(const r of losses){for(const tag of new Set([...r.lossAnalysis.confirmed,...r.lossAnalysis.clues,r.lossAnalysis.main]))counts.set(tag,(counts.get(tag)||0)+1)}
-  const prev=$('loss-filter').value;$('loss-filter').replaceChildren(new Option('全部型号',''),new Option('亏损型号','loss'),...[...counts.keys()].map(k=>new Option(k,k)));if([...$('loss-filter').options].some(o=>o.value===prev))$('loss-filter').value=prev;
+  const counts = new Map();
+  for (const row of losses) {
+    for (const tag of reasonTags(row)) counts.set(tag, (counts.get(tag) || 0) + 1);
+  }
+  const filterTags = new Set(report.rows.flatMap(row => [...reasonTags(row)]));
+  const prev=$('loss-filter').value;$('loss-filter').replaceChildren(new Option('全部型号',''),new Option('亏损型号','loss'),...[...filterTags].map(k=>new Option(k,k)));if([...$('loss-filter').options].some(o=>o.value===prev))$('loss-filter').value=prev;
   bars('rank-sales',report.rows.map(r=>[r.model,r.sales]).sort((a,b)=>b[1]-a[1]),cash);
   bars('rank-margin',report.rows.filter(r=>r.fulfillmentMargin!==null).map(r=>[r.model,r.fulfillmentMargin]).sort((a,b)=>b[1]-a[1]),v=>formatRate.format(v));
   bars('rank-loss',negative.map(r=>[r.model,r.fulfillment]).sort((a,b)=>a[1]-b[1]),cash);
@@ -45,8 +55,40 @@ function drawWaterfall(ledger){
  add('text',{x:520,y:y+18,fill:'currentColor'},(p.amount>0?'+':'')+cash(p.amount)+' → '+cash(p.end));});
  return svg;
 }
+function renderDaily(row) {
+  const summary = row.daily.summary || '未触发按元亏损条件';
+  const note = manualReason(row);
+  const parts = ['日报自动分析：' + summary];
+  if (note) parts.push('人工批注：' + note);
+  const reverse = row.daily.breakdown.find(group => group.key === 'reverse');
+  if (note.includes('退货亏损') && reverse?.fulfillment > 0) {
+    parts.push('退货行履约毛利为正，批注仅沿用原日报分类');
+  }
+  if (row.daily.penalty && !notes.has(noteKey(row))) parts.push('扣罚批注：' + row.daily.penalty);
+  $('daily-summary').textContent = parts.join(' · ');
+
+  const table = element('table');
+  const head = table.createTHead().insertRow();
+  for (const label of ['明细类型', '行数', '进销毛利', '履约毛利', '部门毛利']) {
+    head.append(element('th', label));
+  }
+  const body = table.createTBody();
+  for (const group of row.daily.breakdown) {
+    const line = body.insertRow();
+    line.append(element('th', group.label), numberCell(group.count, formatUnits));
+    for (const metric of ['trade', 'fulfillment', 'department']) {
+      line.append(numberCell(group[metric], formatMoney));
+    }
+  }
+  const total = table.createTFoot().insertRow();
+  total.append(element('th','型号合计'), numberCell(row.lossAnalysis.rows,formatUnits),
+    numberCell(row.lossAnalysis.trade,formatMoney), numberCell(row.fulfillment,formatMoney), numberCell(row.department,formatMoney));
+  $('daily-breakdown').replaceChildren(table);
+}
+
 function openAnalysis(row){
   activeModel=row;detailReset();const a=row.lossAnalysis;$('detail-title').textContent=row.model;
+  renderDaily(row);
   $('evidence').textContent=a.status+' · 成本可比 '+a.covered+'/'+a.rows+' 行。自动结论：'+[...a.confirmed,a.main].join('、')+'。关联线索：'+(a.clues.join('、')||'无')+'。履约费用链待核查。部门负向项目按金额排序，不能解读为净亏损分摊。';
   const ledger=a.departmentLedger;
   if(ledger.complete && row.department<=-0.5){
@@ -61,7 +103,7 @@ function openAnalysis(row){
   $('loss-lines').replaceChildren(...lines.map(([label,v])=>{const tr=element('tr'),td=element('td',cash(v));td.dataset.raw=v??'';td.dataset.number='';tr.append(element('th',label),td);return tr}));
   const waterfall=$('waterfall');waterfall.replaceChildren();
   if(a.departmentLedger.complete)waterfall.append(drawWaterfall(a.departmentLedger));else waterfall.textContent='部门毛利尚未完整调节，请查看上表的已覆盖项目和未解释差额。';
-  $('copy-status').textContent='';$('manual').value=manual.get(noteKey(row))||'';$('order-issues').textContent=Object.entries(a.issues).map(([k,n])=>k+' '+n+' 行').join(' · ');
+  $('copy-status').textContent='';$('manual').value=manualReason(row);$('order-issues').textContent=Object.entries(a.issues).map(([k,n])=>k+' '+n+' 行').join(' · ');
   $('order-filter').value='confirmed';renderOrders();$('detail').showModal();
 }
 function renderOrders(){
@@ -78,8 +120,15 @@ function renderOrders(){
   $('orders').replaceChildren(...orderList.map(o=>{const tr=element('tr'),check=element('input');check.type='checkbox';check.ariaLabel='选择订单 '+o.id;const td=element('td');td.append(check);const copy=element('button','复制单号');copy.onclick=()=>copyIds([o.id]);const action=element('td');action.append(copy);tr.append(td,element('td',o.id),element('td',o.reasons.join('、')||o.status),element('td',cash(o.trade)),element('td',cash(o.fulfillment)),element('td',cash(o.department)),element('td',o.refs.join(', ')),action);return tr}));
 }
 async function copyIds(ids){if(!ids.length){$('copy-status').textContent='没有选择订单';return}try{await navigator.clipboard.writeText([...new Set(ids)].join('\n'));$('copy-status').textContent='已复制 '+ids.length+' 个订单号'}catch{$('copy-status').textContent='写入失败，请选择单号后复制'}}
-$('manual').oninput=e=>manual.set(noteKey(activeModel),e.target.value);
-$('reset-manual').onclick=()=>{manual.delete(noteKey(activeModel));$('manual').value=''};
+function changeReason(value) {
+  manual.set(noteKey(activeModel), value);
+  renderDaily(activeModel);
+}
+$('manual').oninput=e=>changeReason(e.target.value);
+$('reset-manual').onclick=()=>{ $('manual').value=''; changeReason(''); };
+$('detail').addEventListener('close', () => {
+  if (activeModel && manual.has(noteKey(activeModel))) refreshAnalysis();
+});
 $('order-filter').onchange=renderOrders;
 $('copy-all').onclick=()=>copyIds(orderList.map(o=>o.id));$('copy-some').onclick=()=>copyIds(orderList.filter((o,i)=>$('orders').rows[i].querySelector('input').checked).map(o=>o.id));
 $('close-detail').onclick=()=>$('detail').close();
@@ -94,5 +143,5 @@ $('model-width').oninput=e=>{const i=Number($('width-column').value),width=e.tar
 new ResizeObserver(()=>modelTable.style.setProperty('--platform-offset',modelTable.tHead.rows[0].cells[0].getBoundingClientRect().width+'px')).observe(modelTable.tHead.rows[0].cells[0]);
 $('clear-session').onclick=()=>{if(!confirm('清空本次工作簿和未导出的补录内容？'))return;
  workbook=report=activeModel=null;orderList=[];manual.clear();notes.clear();gridReset();detailReset();upload.reset();
- for(const id of ['orders','loss-lines','models','total','metrics','insights','rank-sales','rank-loss','rank-margin','rank-reason','owner','platform','evidence','order-summary','order-issues','scope','detail-title','table-count','loss-kpi','waterfall','copy-status'])$(id).replaceChildren();
- $('manual').value='';$('results').hidden=true;setMessage('本次数据已清空。');};
+ for(const id of ['orders','loss-lines','models','total','metrics','insights','rank-sales','rank-loss','rank-margin','rank-reason','owner','platform','evidence','order-summary','order-issues','scope','detail-title','table-count','loss-kpi','daily-summary','daily-breakdown','waterfall','copy-status'])$(id).replaceChildren();
+ $('file-name').textContent='未选择文件';$('manual').value='';$('results').hidden=true;setMessage('本次数据已清空。');};

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { InputError, maxUpload, readReport } from './src/report.js';
 
+import {applyDailyNotes} from './src/daily-notes.js';
 import {preferences} from './src/preferences.js';
 const token = randomBytes(24).toString('hex');
 const files = {
@@ -35,6 +36,7 @@ async function importFile(request, response) {
     for await (const chunk of request) chunks.push(chunk);
     const bytes=Buffer.concat(chunks),report=await readReport(bytes,password);
     report.workbookId=createHash('sha256').update(bytes).digest('hex');
+    await applyDailyNotes(report, process.env.TAOBAO_NOTES_DIR || process.cwd());
     json(response,200,report);
   } catch (error) {
     if (error instanceof InputError) return json(response, 400, { error: error.message });

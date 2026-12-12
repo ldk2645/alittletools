@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("淘宝经营汇总")]
 [assembly: AssemblyProduct("淘宝经营汇总")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 internal static class Launcher {
     private const string Title = "淘宝经营汇总";
@@ -27,6 +27,7 @@ internal static class Launcher {
                 RedirectStandardOutput = true,
             };
             start.EnvironmentVariables["TAOBAO_UI_DIR"]=Path.GetDirectoryName(bundle);
+            start.EnvironmentVariables["TAOBAO_NOTES_DIR"] = AppDomain.CurrentDomain.BaseDirectory;
             start.EnvironmentVariables.Remove("NODE_OPTIONS");
             start.EnvironmentVariables.Remove("NODE_PATH");
             using (var process = Process.Start(start)) {

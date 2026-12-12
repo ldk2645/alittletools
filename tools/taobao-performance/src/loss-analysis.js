@@ -1,3 +1,4 @@
+import {recordDaily} from './daily-analysis.js';
 import {addLedger,ledgerResult} from './reconciliation.js';
 import {addOrder,finishOrders,originalId} from './order-trace.js';
 
@@ -13,6 +14,7 @@ export const lossRules = {
   priceProtection:{label:'价保差额待核证',fields:['销售价保'],status:'unavailable'},
   costAdjustment:{label:'成本调整待核证',fields:['商品成本返还'],status:'unavailable'},
   otherAdjustment:{label:'其他调整待核证',fields:['其它绩效金额调整(元)'],status:'unavailable'},
+  transfer:{label:'调拨费调整',fields:['订单标识','调拨操作费'],status:'clue'},
   reverse:{label:'退货关联',fields:['订单标识'],status:'clue'}
 };
 export const cents=n=>Math.round((Math.abs(n)+Number.EPSILON)*100)*Math.sign(n);
@@ -40,7 +42,15 @@ export function recordAnalysis(state,row,c,n,type) {
   if(interest)state.tags.add('interest');
   const audited={penalty:c.verifiedPenalty,logistics:c.verifiedLogistics};
   addLedger(state,k=>optionalCents(cell(audited[k]??c[k])),trade,interest);
-  addOrder(state,originalId(cell(c.originalOrder)),row.number,{type,trade,fulfillment:optionalCents(cell(c.fulfillment)),department:optionalCents(cell(c.department))});
+  const transferFee = optionalCents(cell(c.transfer));
+  const transfer = type === '调整列' && (Boolean(transferFee) ||
+    [c.originalOrder, c.erpOrder].some(i => i && /调拨费|调拨操作费/.test(cell(i).text)));
+  if (transfer) state.tags.add('transfer');
+  const record = {
+    type, trade, fulfillment: optionalCents(cell(c.fulfillment)), department: optionalCents(cell(c.department))
+  };
+  recordDaily(state, type, {...record, interest, transfer, penalty: c.verifiedPenalty && n.penalty !== 0});
+  addOrder(state, originalId(cell(c.originalOrder)), row.number, record);
 }
 export function finishAnalysis(state,amounts){
   const complete=state.covered===state.rows,trade=complete?(state.revenue-state.cost)/100:null;
