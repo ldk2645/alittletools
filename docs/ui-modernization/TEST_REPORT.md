@@ -15,12 +15,15 @@
 
 从仓库根目录运行 `node docs/ui-modernization/verify-browser.cjs`。环境变量 JOURNAL_PLAYWRIGHT 指向已安装的 playwright-core，CHROME_PATH 指向本机 Chromium/Chrome；三个工具的 npm 依赖需已安装。测试通过。覆盖损坏输入、合成工作簿导入、型号详情、实际剪贴板单格/矩形/列/行、原值与百分比显示值、原样长订单号、手工原因、同名型号跨工作簿隔离、编辑框原文复制、CSV 与 TSV 公式转义、深色净销量卡片文字对比度至少 4.5:1、完整范围 CSV 下载、树与三栏、透视登记导入/重复/撤回和聚水潭模拟页。浏览器场景未产生未捕获的页面脚本错误。
 
-把三个本地业务 EXE 分别复制到源码目录以外，再逐一运行以下命令。测试实际启动 WinForms/WebView2，检查 DOM 已完成并含业务页 main 和显示设置按钮，发起最大化及恢复操作，然后关闭业务窗口并检查启动器退出。三个均通过。JST 未进行真实登录测试。
+把三个本地业务 EXE 分别复制到源码目录以外，再逐一运行以下命令。测试实际启动 WinForms/WebView2，检查仅有一个可见窗体、DOM 已完成并含业务页 main 和显示设置按钮，发起最大化及恢复操作，然后关闭业务窗口并检查启动器退出。三个均通过。JST 未进行真实登录测试。
 
 ```powershell
 $env:JOURNAL_QA_DIR = Join-Path $PWD 'test-output'
 node docs/ui-modernization/verify-native.cjs '<EXE 的绝对路径>' --data-dir '<独立的测试数据目录>'
+node docs/ui-modernization/verify-native.cjs '<EXE 的绝对路径>' --default-data
 ```
+
+另在实际交付目录无参数直接启动三个 EXE。每个实例均只显示一个顶层窗口，启动一个 Node 子进程。最小化后再次启动，第二进程正常退出，第一窗口恢复。关闭主窗口后确认原 Node 子进程已退出。审单既有预设与视图文件的 SHA-256 保持不变。系统外壳启动曾显示 Windows 文件安全提示，此处无参数测试使用直接进程启动，不覆盖系统提示。
 
 测试宿主使用上述可写探针目录。初次使用系统临时目录的探针未取得就绪记录；单凭 UI Automation 读取状态栏文本也不能验证页面已经加载。最终结果取自实际 WebView2 DOM。浏览器截图不用于证明原生剪贴板、DPI 或窗口边界。
 
@@ -48,12 +51,12 @@ node docs/ui-modernization/verify-native.cjs '<EXE 的绝对路径>' --data-dir 
 
 |文件|字节数|SHA-256|
 |---|---:|---|
-|Excel透视工作台_v1.4.0.exe|46599168|A606AD21B95759BD0510D064027479D478D1D99F8A7D52A41A60B27B7527ABB8|
-|Excel审单工作台_v0.3.0.exe|46580736|DA0597F002B7BF93886F504C83C1930CF6CF7201CF61BAC0E321CF6B7A517E1D|
-|淘宝经营汇总_v1.2.0.exe|49628672|9DA5A31B3AEDEB577313ED3735C477827DAC80438362CA51361578DC1332F7B3|
+|Excel透视工作台_v1.4.0.exe|46604288|E0CE4A65D19304CE0CE624A203C0333275750DA83D1570C873A7E20626874D54|
+|Excel审单工作台_v0.3.0.exe|46585856|65E25B48109A1E7EC6A1F38E412E5850A6DC4E6759EF0092E647540ACE7C5BBB|
+|淘宝经营汇总_v1.2.0.exe|49634816|6EF5EC36D2F74375AAF0C0210EADE8036CBC805F3B24B8F46CB335C6EDE49164|
 |JstStockQuery-v1.1.0.exe|890368|388AB43E0D76EB5C0F5BF32A4988EFDB560C3A95014E3A7D9D53154D8EF4E6D8|
 |stock-query.user.js|23249|8FF775574E4A8ADB0AE13CC98CE87F86714CF64B2AD1CA5A432CA569FA0FA801|
 
 ## 尚未实测
 
-真实聚水潭账号、仓储授权与全量分页；不同物理屏幕和 Windows DPI；缺失 Runtime 的电脑；运行中服务崩溃及每个工具的端口/重复启动组合；原生文件选择、拖放、剪贴板权限拒绝和下载对话框；所有界面的 WCAG AA 对比度与屏幕阅读器；在其他 Excel 版本粘贴复杂 TSV；旧用户电脑上的实际配置回退。以上场景保留为 [发布检查项](RELEASE_CHECKLIST.md)。
+真实聚水潭账号、仓储授权与全量分页；不同物理屏幕和 Windows DPI；缺失 Runtime 的电脑；运行中服务崩溃及端口被其他程序占用；原生文件选择、拖放、剪贴板权限拒绝和下载对话框；所有界面的 WCAG AA 对比度与屏幕阅读器；在其他 Excel 版本粘贴复杂 TSV；旧用户电脑上的实际配置回退。以上场景保留为 [发布检查项](RELEASE_CHECKLIST.md)。

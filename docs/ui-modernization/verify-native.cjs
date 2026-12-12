@@ -1,4 +1,4 @@
-// node docs/ui-modernization/verify-native.cjs <standalone Windows EXE> [--data-dir <isolated directory>]
+// node docs/ui-modernization/verify-native.cjs <standalone Windows EXE> [--default-data | --data-dir <isolated directory>]
 const { spawn } = require('node:child_process');
 const { mkdtemp, readFile, mkdir } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
@@ -12,9 +12,10 @@ async function main() {
   await mkdir(root, {recursive: true});
   const dir = await mkdtemp(path.join(root, 'journal-window-'));
   const data = args.length === 2 && args[0] === '--data-dir' ? path.resolve(args[1]) : path.join(dir, 'data');
-  await mkdir(data, {recursive: true});
+  const launchArgs = args.includes('--default-data') ? [] : ['--data-dir', data];
+  if (launchArgs.length) await mkdir(data, {recursive: true});
   const result = path.join(dir, 'stages.txt');
-  const child = spawn(path.resolve(exe), ['--data-dir', data, '--native-result', result], {windowsHide: true, stdio: 'ignore'});
+  const child = spawn(path.resolve(exe), [...launchArgs, '--native-result', result], {windowsHide: true, stdio: 'ignore'});
   const code = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       const stop = spawn('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'});
@@ -26,6 +27,7 @@ async function main() {
   });
   const stages = (await readFile(result, 'utf8')).trim().split(/\r?\n/);
   assert.equal(code, 0);
+  assert(stages.includes('visible-forms 1'), stages.join(', '));
   assert(stages.includes('webview-initialized') && stages.includes('PASS business DOM "complete"'), stages.join(', '));
   console.log('PASS', path.basename(exe), 'WebView2 DOM loaded, maximize/restore requested and launcher exited.');
 }

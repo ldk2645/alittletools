@@ -26,4 +26,5 @@ function Get-JournalShellArguments([string]$BuildRoot, [string]$Icon) {
     '/win32icon:' + $Icon
     Join-Path $PSScriptRoot 'WindowState.cs'
     Join-Path $PSScriptRoot 'BusinessWindow.cs'
+    Join-Path $PSScriptRoot 'WorkspaceData.cs'
 }

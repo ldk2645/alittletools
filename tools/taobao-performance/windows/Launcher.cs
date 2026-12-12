@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("淘宝经营汇总")]
 [assembly: AssemblyProduct("淘宝经营汇总")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.0.1")]
 
 internal static class Launcher {
     private const string Title = "淘宝经营汇总";
@@ -19,46 +19,15 @@ internal static class Launcher {
     private static int Main(string[] args) {
         string readyFile = args.Length == 2 && args[0] == "--ready-file" ? args[1] : null;
         try {
-            string bundle = Install();
-            var start = new ProcessStartInfo(Path.Combine(bundle, "node", "node.exe"), "server.js") {
-                WorkingDirectory = Path.Combine(bundle, "app"),
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-            };
-            start.EnvironmentVariables["TAOBAO_UI_DIR"]=Path.GetDirectoryName(bundle);
-            start.EnvironmentVariables["TAOBAO_NOTES_DIR"] = AppDomain.CurrentDomain.BaseDirectory;
-            start.EnvironmentVariables.Remove("NODE_OPTIONS");
-            start.EnvironmentVariables.Remove("NODE_PATH");
-            using (var process = Process.Start(start)) {
-                try {
-                    var ready = process.StandardOutput.ReadLineAsync();
-                    if (!ready.Wait(15000)) throw new IOException("本地服务启动超时。");
-                    Uri address;
-                    if (!Uri.TryCreate(ready.Result, UriKind.Absolute, out address)
-                        || address.Scheme != "http" || address.Host != "127.0.0.1") {
-                        throw new IOException("本地服务启动失败。");
-                    }
-                    var health=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(new Uri(address,"api/health"));
-                    health.Proxy=null;health.Timeout=5000;
-                    using(var reply=health.GetResponse())
-                    using(var input=new StreamReader(reply.GetResponseStream())) {
-                        var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
-                        var data=serializer.Deserialize<System.Collections.Generic.Dictionary<string,object>>(input.ReadToEnd());
-                        if((string)data["app"]!="taobao-performance" || Convert.ToInt32(data["pid"])!=process.Id)throw new IOException("本机服务身份核对失败。");
-                    }
-                    if (readyFile != null) File.WriteAllText(readyFile, address.AbsoluteUri);
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
-                    using (var manager = MakeWindow(address, readyFile == null, Path.GetDirectoryName(bundle))) Application.Run(manager);
-                } finally {
-                    if (!process.HasExited) {
-                        process.Kill();
-                        process.WaitForExit(3000);
-                    }
+            const string instanceKey = "Local\\JournalTaobaoPerformance-Window";
+            bool first;
+            using (var mutex = new Mutex(true, readyFile == null ? instanceKey : null, out first)) {
+                if (!first) {
+                    BusinessWindow.ActivateExisting(instanceKey);
+                    return 0;
                 }
+                return Run(readyFile, instanceKey);
             }
-            return 0;
         } catch (Exception error) {
             if (readyFile != null) File.WriteAllText(readyFile, error.ToString());
             else MessageBox.Show(error.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -66,7 +35,55 @@ internal static class Launcher {
         }
     }
 
-    private static Form MakeWindow(Uri address, bool autoOpen, string dataRoot) {
+    private static int Run(string readyFile, string instanceKey) {
+        string bundle = Install();
+        var start = new ProcessStartInfo(Path.Combine(bundle, "node", "node.exe"), "server.js") {
+            WorkingDirectory = Path.Combine(bundle, "app"),
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+        };
+        start.EnvironmentVariables["TAOBAO_UI_DIR"]=Path.GetDirectoryName(bundle);
+        start.EnvironmentVariables["TAOBAO_NOTES_DIR"] = AppDomain.CurrentDomain.BaseDirectory;
+        start.EnvironmentVariables.Remove("NODE_OPTIONS");
+        start.EnvironmentVariables.Remove("NODE_PATH");
+        using (var process = Process.Start(start)) {
+            try {
+                var ready = process.StandardOutput.ReadLineAsync();
+                if (!ready.Wait(15000)) throw new IOException("本地服务启动超时。");
+                Uri address;
+                if (!Uri.TryCreate(ready.Result, UriKind.Absolute, out address)
+                    || address.Scheme != "http" || address.Host != "127.0.0.1") {
+                    throw new IOException("本地服务启动失败。");
+                }
+                var health=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(new Uri(address,"api/health"));
+                health.Proxy=null;health.Timeout=5000;
+                using(var reply=health.GetResponse())
+                using(var input=new StreamReader(reply.GetResponseStream())) {
+                    var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+                    var data=serializer.Deserialize<System.Collections.Generic.Dictionary<string,object>>(input.ReadToEnd());
+                    if((string)data["app"]!="taobao-performance" || Convert.ToInt32(data["pid"])!=process.Id)throw new IOException("本机服务身份核对失败。");
+                }
+                if (readyFile != null) File.WriteAllText(readyFile, address.AbsoluteUri);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                if (readyFile == null) {
+                    BusinessWindow.Run(Title, Path.GetDirectoryName(bundle), instanceKey, cancel => address.AbsoluteUri);
+                } else {
+                    using (var manager = MakeWindow(address)) Application.Run(manager);
+                }
+            } finally {
+                if (!process.HasExited) {
+                    process.Kill();
+                    process.WaitForExit(3000);
+                }
+            }
+        }
+        return 0;
+    }
+
+    // Explicit --ready-file mode is retained for external browser workflows.
+    private static Form MakeWindow(Uri address) {
         var window = new Form {
             Text = Title,
             ClientSize = new Size(410, 135),
@@ -81,7 +98,6 @@ internal static class Launcher {
         open.Click += (sender, args) => Open(address);
         link.LinkClicked += (sender, args) => Open(address);
         close.Click += (sender, args) => window.Close();
-        if (autoOpen) window.Shown += (sender, args) => BusinessWindow.Open(window, address.AbsoluteUri, dataRoot);
         window.Controls.AddRange(new Control[] { label, link, open, close });
         return window;
     }

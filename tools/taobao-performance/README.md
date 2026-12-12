@@ -2,7 +2,9 @@
 
 ## Journal Workspace 1.2.0
 
-双击 Windows x64 EXE，内置 WebView2 会打开业务页面。状态栏可切换到系统浏览器，也可用下方源码启动命令打开本机地址。EXE 内含 Node.js。 内置窗口需要 Microsoft Edge WebView2 Runtime。导入后选择经营者和平台，点击型号旁的「分析」查看进销、毛利调节和原始订单号。表内查找只改变当前显示；CSV 导出该经营者与平台下的完整结果。关闭前导出需要保留的补录。
+双击 Windows x64 EXE 只打开一个业务窗口。再次启动可唤回已打开的窗口。点击状态栏「在浏览器打开」会最小化业务窗口，关闭业务窗口会停止本机服务。EXE 内含 Node.js，内置页面需要 Microsoft Edge WebView2 Runtime。
+
+导入后选择经营者和平台，点击型号旁的「分析」查看进销、毛利调节和原始订单号。表内查找只改变当前显示；CSV 导出该经营者与平台下的完整结果。关闭前导出需要保留的补录。
 
 在「显示设置」选择主题、行密度和缩放。窗口正常位置与最大化状态分别保存。Windows 构建页提供独立下载，选择成功运行中的 taobao-performance-win-x64 工件。[Windows 构建](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [迁移与回退](../../docs/ui-modernization/MIGRATION.md) · [测试报告](../../docs/ui-modernization/TEST_REPORT.md)
 
@@ -14,7 +16,7 @@
 2. 选择绩效明细工作簿。密码框留空时，程序自动尝试文件扩展名前的最后六位数字。手填密码优先。点击「导入工作簿」。
 3. 选择四级经营者和平台。绩效表中的淘宝通常显示为「淘宝天猫」。
 4. 在扣罚说明栏补录账单原因。点击「导出 CSV」保存当前结果和补录内容，可用 Excel 打开。
-5. 关闭 EXE 的管理窗口结束本地服务。
+5. 关闭淘宝经营汇总窗口即可结束本地服务。
 
 EXE 自带 Node.js 和依赖。工具使用本机回环地址处理文件。密码和明细在内存中处理，重新导入或刷新页面前可通过 CSV 保存补录内容。
 
