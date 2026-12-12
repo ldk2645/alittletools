@@ -1,0 +1,7 @@
+body{background:var(--jw-bg);color:var(--jw-text);font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+:focus-visible{outline:3px solid #48a16f;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important}}
+[data-jw-dark=true] :is(main,header,section,aside,nav,dialog,details,div,label,fieldset,summary,table,tbody,thead,tfoot,td,th,select,input,textarea,button){background-color:var(--jw-surface);color:var(--jw-text);border-color:var(--jw-border)}
+[data-jw-dark=true] :is(strong,small,p,span,h1,h2,h3,a,li){color:var(--jw-text)}
+[data-jw-dark=true] :is(.negative,.warn){color:var(--jw-danger)}
+[data-jw-dark=true] :is(.registered,.primary,.brand-icon,.journal-mark){background-color:#185c37;color:white}

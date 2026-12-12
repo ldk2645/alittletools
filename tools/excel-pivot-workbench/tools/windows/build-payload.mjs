@@ -41,13 +41,13 @@ for (const [index, channel] of ['渠道A', '渠道B', '渠道C'].entries()) {
   sheet.columns.forEach(c => { c.width = 22; });
   zip.file('examples/演示_' + channel + '.xlsx', await wb.xlsx.writeBuffer());
 }
-zip.file('PORTABLE-README.txt', 'Excel 透视工作台 v1.3.0\r\n自带 Node.js，Windows 10/11 64 位。无需安装 Node.js 或 npm。\r\n管理窗口关闭时会停止本机服务。\r\n内置示例是合成演示数据，不含用户业务文件。\r\nNode.js 和依赖的许可文件随运行包保留。\r\n');
+zip.file('PORTABLE-README.txt', 'Excel 透视工作台 v1.4.0\r\n自带 Node.js，Windows 10/11 64 位。无需安装 Node.js 或 npm。\r\n管理窗口关闭时会停止本机服务。\r\n内置示例是合成演示数据，不含用户业务文件。\r\nNode.js 和依赖的许可文件随运行包保留。\r\n');
 const payload = path.join(output, 'payload.zip');
 console.log('Compressing runtime payload...');
 await pipeline(zip.generateNodeStream({ type: 'nodebuffer', streamFiles: true, compression: 'DEFLATE', compressionOptions: { level: 6 } }), createWriteStream(payload));
 const sha = createHash('sha256'); for await (const chunk of createReadStream(payload)) sha.update(chunk);
 const digest = sha.digest('hex');
 await fs.writeFile(path.join(output, 'BuildInfo.cs'), 'internal static class BuildInfo { internal const string Id = "' + digest.slice(0, 12) + '"; internal const string Sha256 = "' + digest + '"; }\n');
-const info = { version: '1.3.0', nodeVersion: process.version, architecture: process.arch, applicationFiles: files.length, payloadBytes: (await fs.stat(payload)).size, sha256: digest, buildId: digest.slice(0, 12) };
+const info = { version: '1.4.0', nodeVersion: process.version, architecture: process.arch, applicationFiles: files.length, payloadBytes: (await fs.stat(payload)).size, sha256: digest, buildId: digest.slice(0, 12) };
 await fs.writeFile(path.join(output, 'build-info.json'), JSON.stringify(info, null, 2));
 console.log(JSON.stringify(info));
