@@ -6,14 +6,14 @@
 |---|---|---|
 |透视 1.4.0|19/19；EXE 构建通过|多文件独立透视、筛选、登记、备注、导出、HTTP 错误处理。原先依赖工作区外文件的 7 个用例改用可复现的合成工作簿。|
 |审单 0.3.0|21/21；EXE 构建通过|过滤与分类顺序、去重、节点范围、冲突、汇集与复制。浏览器另测三栏与原树切换。|
-|淘宝 1.1.0|6/6；EXE 构建通过|普通及加密工作簿、错误密码、缺表头、净进销、未知成本、部门调节、订单关联及长标识。|
+|淘宝 1.1.0|9/9；EXE 构建通过|普通及加密工作簿、错误密码、缺表头、净进销、旧表头、未知成本、利息与扣罚冲回、部门调节、订单关联及长标识。|
 |聚水潭 1.1.0|4/4；EXE 与油猴脚本构建通过|编码拆分、批次限制、零/负库存、无匹配及错误数据；另外在拦截网络的模拟库存页验证脚本面板与重复提示。|
 
 在每个 Node 工具目录分别执行 `npm test` 和 `npm run build:exe`。聚水潭执行 `node --test stock-query.test.js` 和 `.\build.ps1`。根目录执行 `node shared-ui/sync.mjs --check`，并用四个独立 Windows CI 作业验证干净检出构建。现有基线见 [BASELINE](BASELINE.md)。
 
 ## 浏览器与真实桌面检查
 
-从仓库根目录运行 `node docs/ui-modernization/verify-browser.cjs`。环境变量 JOURNAL_PLAYWRIGHT 指向已安装的 playwright-core，CHROME_PATH 指向本机 Chromium/Chrome；三个工具的 npm 依赖需已安装。测试通过。覆盖损坏输入、合成工作簿导入、型号详情、实际剪贴板单格/矩形/列/行、原值与百分比显示值、原样长订单号、手工原因、完整范围 CSV 下载、树与三栏、透视登记导入/重复/撤回和聚水潭模拟页。浏览器场景未产生未捕获的页面脚本错误。
+从仓库根目录运行 `node docs/ui-modernization/verify-browser.cjs`。环境变量 JOURNAL_PLAYWRIGHT 指向已安装的 playwright-core，CHROME_PATH 指向本机 Chromium/Chrome；三个工具的 npm 依赖需已安装。测试通过。覆盖损坏输入、合成工作簿导入、型号详情、实际剪贴板单格/矩形/列/行、原值与百分比显示值、原样长订单号、手工原因、同名型号跨工作簿隔离、编辑框原文复制、CSV 与 TSV 公式转义、深色净销量卡片文字对比度至少 4.5:1、完整范围 CSV 下载、树与三栏、透视登记导入/重复/撤回和聚水潭模拟页。浏览器场景未产生未捕获的页面脚本错误。
 
 把三个本地业务 EXE 分别复制到源码目录以外，再逐一运行以下命令。测试实际启动 WinForms/WebView2，检查 DOM 已完成并含业务页 main 和显示设置按钮，发起最大化及恢复操作，然后关闭业务窗口并检查启动器退出。三个均通过。JST 未进行真实登录测试。
 
@@ -46,7 +46,7 @@ node docs/ui-modernization/verify-native.cjs '<EXE 的绝对路径>' --data-dir 
 |---|---:|---|
 |Excel透视工作台_v1.4.0.exe|46599168|A606AD21B95759BD0510D064027479D478D1D99F8A7D52A41A60B27B7527ABB8|
 |Excel审单工作台_v0.3.0.exe|46580736|DA0597F002B7BF93886F504C83C1930CF6CF7201CF61BAC0E321CF6B7A517E1D|
-|taobao-performance-1.1.0-win-x64.exe|49624064|63CA039ED7FFA9380D7612C6E618821EDEA856E7ACB555CCE551DC5DA55F9C4C|
+|taobao-performance-1.1.0-win-x64.exe|49624576|BBA19B4733732BB413D30D412849F66AEA07B0EBFD2833BA9BD8BE1C5C690E70|
 |JstStockQuery-v1.1.0.exe|890368|388AB43E0D76EB5C0F5BF32A4988EFDB560C3A95014E3A7D9D53154D8EF4E6D8|
 |stock-query.user.js|23249|8FF775574E4A8ADB0AE13CC98CE87F86714CF64B2AD1CA5A432CA569FA0FA801|
 

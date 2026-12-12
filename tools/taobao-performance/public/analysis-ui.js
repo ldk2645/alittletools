@@ -49,6 +49,10 @@ function openAnalysis(row){
   activeModel=row;detailReset();const a=row.lossAnalysis;$('detail-title').textContent=row.model;
   $('evidence').textContent=a.status+' · 成本可比 '+a.covered+'/'+a.rows+' 行。自动结论：'+[...a.confirmed,a.main].join('、')+'。关联线索：'+(a.clues.join('、')||'无')+'。履约费用链待核查。部门负向项目按金额排序，不能解读为净亏损分摊。';
   const ledger=a.departmentLedger;
+  if(ledger.complete && row.department<=-0.5){
+    const impacts=ledger.parts.filter(p=>p.amount<0).sort((x,y)=>x.amount-y.amount);
+    $('evidence').textContent+=' 部门负向影响：'+impacts.map(p=>p.label+' '+cash(p.amount)+' 元').join('、')+'。';
+  }
   if(ledger.secondary.length)$('evidence').textContent+=' 次因：'+ledger.secondary.join('、')+'。';
   if(ledger.combined)$('evidence').textContent+=' 存在多项已核对的负向影响。';
   if(ledger.missing.length)$('evidence').textContent+=' 缺少字段或数值：'+ledger.missing.join('、')+'。';
@@ -63,7 +67,14 @@ function openAnalysis(row){
 function renderOrders(){
   const list=activeModel.lossAnalysis.orders,filter=$('order-filter').value;
   orderList=list.filter(o=>!filter||(filter==='confirmed'?o.reasons.length>0:o.reasons.includes(filter)));
-  $('order-summary').textContent='该型号期内已关联且确认亏损 '+list.filter(o=>o.reasons.length).length+' 个订单，当前显示 '+orderList.length+' 个。仅含可核实的原始文本订单号。';
+  const confirmed=list.filter(o=>o.reasons.length).length;
+  const unlinked=list.filter(o=>o.status==='仅逆向或调整线索').length;
+  const withoutEvidence=list.length-confirmed-unlinked;
+  $('order-summary').textContent='期内确认亏损 '+confirmed+' 单，未确认亏损 '+withoutEvidence+
+    ' 单，仅逆向或调整 '+unlinked+' 单。当前显示 '+orderList.length+' 单。';
+  if(activeModel.loss && !confirmed){
+    $('order-summary').textContent+=' 该型号有亏损，当前明细无法确认具体亏损订单。';
+  }
   $('orders').replaceChildren(...orderList.map(o=>{const tr=element('tr'),check=element('input');check.type='checkbox';check.ariaLabel='选择订单 '+o.id;const td=element('td');td.append(check);const copy=element('button','复制单号');copy.onclick=()=>copyIds([o.id]);const action=element('td');action.append(copy);tr.append(td,element('td',o.id),element('td',o.reasons.join('、')||o.status),element('td',cash(o.trade)),element('td',cash(o.fulfillment)),element('td',cash(o.department)),element('td',o.refs.join(', ')),action);return tr}));
 }
 async function copyIds(ids){if(!ids.length){$('copy-status').textContent='没有选择订单';return}try{await navigator.clipboard.writeText([...new Set(ids)].join('\n'));$('copy-status').textContent='已复制 '+ids.length+' 个订单号'}catch{$('copy-status').textContent='写入失败，请选择单号后复制'}}

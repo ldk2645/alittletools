@@ -11,3 +11,22 @@ test('部门核对分开列出仓配、保留正向抵扣和并列原因；不�
  fields.department+=50;const partial={rows:1};addLedger(partial,k=>fields[k],0,false);
  assert.equal(ledgerResult(partial,-4.50).complete,false);assert.equal(ledgerResult(partial,-4.50).main,'主因待核查');
 });
+
+test('利息调整和扣罚冲回按源符号抵销，仓储与配送不重计', () => {
+  const state = {rows:2};
+  const zero = Object.fromEntries(Object.keys(ledgerFields).map(k=>[k,0]));
+  for(const sign of [1,-1]){
+    const fields = {
+      ...zero, delivery:100*sign, warehouse:50*sign, logistics:150*sign,
+      penalty:-200*sign, afterDelivery:-350*sign, afterPromo:-350*sign, afterLabor:-350*sign,
+      finance:75*sign, afterFinance:-425*sign, afterDigital:-425*sign,
+      afterOther:-425*sign, department:-425*sign
+    };
+    addLedger(state,key=>fields[key],0,true);
+  }
+  const ledger = ledgerResult(state,0);
+  assert(ledger.complete);
+  assert.equal(ledger.calculated,0);
+  assert(ledger.parts.every(p=>p.amount===0));
+  assert.deepEqual(ledger.secondary,[]);
+});

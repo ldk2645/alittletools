@@ -25,20 +25,21 @@ export function optionalCents(cell) {
 export const newAnalysis=()=>({rows:0,covered:0,cost:0,revenue:0,orders:new Map(),issues:{},tags:new Set()});
 export function recordAnalysis(state,row,c,n,type) {
   const cell=i=>i?row.getCell(i):null;
-  const cost=optionalCents(cell(c.cost)),revenue=optionalCents(cell(c.sales)),gross=optionalCents(cell(c.gross));
+  const cost=optionalCents(cell(c.cost)),revenue=optionalCents(cell(c.verifiedSales)),gross=optionalCents(cell(c.gross));
   const allowed=type==='正向订单'&&cost>=0&&n.units>0||type==='逆向订单'&&cost<=0&&n.units<0||type==='调整列'&&cost===0&&revenue===0;
   const valid=allowed&&cost!==null&&revenue!==null&&gross!==null&&Math.abs(revenue-cost-gross)<=1;
   const trade=valid?revenue-cost:null;
   state.rows++;
   if(valid){state.covered++;state.cost+=cost;state.revenue+=revenue}
   if(type==='逆向订单')state.tags.add('reverse');
-  if(n.penalty<0)state.tags.add('penalty');
-  if(type==='调整列'&&[c.originalOrder,c.erpOrder].some(i=>i&&cell(i).text.includes('资金利息')))state.tags.add('interest');
-  if(n.logistics>0)state.tags.add('logistics');
+  if(c.verifiedPenalty && n.penalty<0)state.tags.add('penalty');
+  if(c.verifiedLogistics && n.logistics>0)state.tags.add('logistics');
   for(const [field,rule] of [['platformFee','platformFee'],['promotion','marketing'],['afterSale','afterSale']])if(optionalCents(cell(c[field]))>0)state.tags.add(rule);
   if(n.warehouse>0)state.tags.add('warehouse');
   const interest=type==='调整列'&&[c.originalOrder,c.erpOrder].some(i=>i&&cell(i).text.includes('资金利息'));
-  addLedger(state,k=>optionalCents(cell(c[k])),trade,interest);
+  if(interest)state.tags.add('interest');
+  const audited={penalty:c.verifiedPenalty,logistics:c.verifiedLogistics};
+  addLedger(state,k=>optionalCents(cell(audited[k]??c[k])),trade,interest);
   addOrder(state,originalId(cell(c.originalOrder)),row.number,{type,trade,fulfillment:optionalCents(cell(c.fulfillment)),department:optionalCents(cell(c.department))});
 }
 export function finishAnalysis(state,amounts){

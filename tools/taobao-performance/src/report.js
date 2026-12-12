@@ -52,6 +52,10 @@ function locateDetail(book) {
         Object.entries({ ...fields, ...optional }).map(([field, aliases]) => [field, column(headers, aliases)]),
       );
       if (Object.keys(fields).every(field => columns[field])) {
+        // Legacy summaries accept older headings. Reconciliation uses only audited leaves.
+        columns.verifiedSales = column(headers, ['销售额(元)']);
+        columns.verifiedPenalty = column(headers, ['平台扣罚']);
+        columns.verifiedLogistics = column(headers, ['物流费用(元)']);
         matches.push({ sheet, index, columns });
       }
     }

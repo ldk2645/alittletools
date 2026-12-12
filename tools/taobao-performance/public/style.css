@@ -125,7 +125,9 @@ main:has(#results:not([hidden])) #upload .file-field { grid-column: auto; }
 .message:empty { display: none; }
 .message.error { margin-inline: auto; max-width: 1220px; }
 .metric { border-color: var(--journal-line); padding: 15px; }
-.metric:first-child { background: #e7f2ea; border-color: #bdd7c5; }
+.metric:first-child { background: var(--jw-selected); border-color: var(--jw-border); }
+[data-jw-dark=true] .metric { color: var(--jw-text); }
+[data-jw-dark=true] .model-link { color: #a8e8bd; }
 .metric small { margin-top: 3px; }
 .table-scroll { max-height: 68vh; }
 thead { position: sticky; top: 0; z-index: 1; background: #edf5ee; color: #365e44; }
