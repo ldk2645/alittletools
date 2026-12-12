@@ -6,3 +6,4 @@
 | [Excel 审单工作台](tools/order-review-tool/) | 国补订单筛选、动态分组、备注匹配与复制 | [Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2) |
 | [聚水潭分仓库存查询](tools/jst-stock-query/) | 按多个商品编码查询仓储方及非零可用数 | [Windows x64 与篡改猴脚本](https://github.com/ldk2645/alittletools/releases/tag/jst-stock-query-v1.0.0) |
 | [淘宝经营汇总](tools/taobao-performance/) | 导入绩效 Excel，筛选四级经营者和平台，汇总型号毛利、扣罚、退货及费用 | [Windows x64 v1.0.1](https://github.com/ldk2645/alittletools/releases/tag/taobao-performance-v1.0.1) |
+| [电商运营思维导图](tools/ecommerce-mindmap/index.html) | 查看运营工作流，增改节点与备注，支持大纲视图和本地备份 | [下载 HTML，保存后用浏览器打开](https://github.com/ldk2645/alittletools/raw/refs/heads/main/tools/ecommerce-mindmap/index.html) |

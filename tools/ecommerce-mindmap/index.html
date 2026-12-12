@@ -1,0 +1,1619 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>电商运营工作流 · 思维导图</title>
+<style>
+:root {
+  color-scheme:light;
+  --ink:#202b3a; --muted:#728092; --border:#e2e7ed; --green:#186451;
+  --shadow:0 3px 14px #2034490a,0 1px 3px #20344908;
+  font:14px/1.5 "Microsoft YaHei UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink);
+}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#fafbfd}
+button,input,textarea{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border:0;background:none;padding:0;white-space:nowrap;border-radius:8px;transition:background .14s,color .14s,box-shadow .14s}
+button:hover{background:#f0f3f6}
+button:disabled{cursor:default;color:#aeb7c1;background:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #64b5a4;outline-offset:2px}
+button:active:not(:disabled){filter:brightness(.965)}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header,.row,.panel,.brand,.switch,.controls,.command,.status{display:flex;align-items:center}
+header{min-height:68px;justify-content:space-between;position:relative;z-index:8;background:white;border-bottom:1px solid var(--border);padding:0 23px;gap:10px}
+.brand{gap:11px;min-width:0}
+.logo{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#163f38;color:#b8f3cb;flex:none}
+.logo svg{width:24px;height:24px;stroke-width:2}
+#docTitle{font-size:17px;letter-spacing:.2px;font-weight:700;max-width:min(23vw,320px);padding:4px 0;display:block;overflow:hidden;text-overflow:ellipsis}
+#docTitle:hover{color:var(--green);background:none}
+.status{font-size:12px;color:var(--muted);gap:5px;white-space:nowrap;margin-left:5px}
+.status svg{width:17px;height:17px}
+.status.warn{color:#b24c18}
+.switch{position:absolute;left:50%;transform:translateX(-50%);border-radius:11px;padding:4px;background:#f1f3f6;gap:2px}
+.switch button{color:#637082;padding:7px 15px;font-size:13px}
+.switch svg{width:17px;height:17px}
+.switch .active{background:white;color:#173f37;font-weight:600;box-shadow:0 1px 4px #1625351c}
+.controls{gap:5px}
+.icon{height:36px;width:36px;color:#465364}
+.divider{height:19px;width:1px;flex:none;background:#e2e7ed;margin:0 7px}
+.primary{padding:0 16px;height:37px;background:var(--green);color:white;line-height:1;font-weight:600}
+.primary:hover{background:#134c40}
+.primary svg{width:17px;height:17px}
+#export{margin-left:6px;border-radius:9px}
+#export svg:last-child{width:14px}
+main{overflow:hidden;flex:1;position:relative}
+#canvas{position:absolute;inset:0;background-color:#fafbfd;background-image:radial-gradient(circle,#dce2e9 .85px,transparent 1px);background-size:20px 20px;touch-action:none;user-select:none;outline:none;overflow:hidden}
+#canvas.hand,#canvas.hand .node{cursor:grab}
+#canvas.panning,#canvas.panning *{cursor:grabbing}
+#world{position:absolute;top:0;left:0;width:0;height:0;transform-origin:0 0;will-change:transform}
+#links{position:absolute;overflow:visible;width:1px;height:1px;pointer-events:none}
+.node{position:absolute;display:flex;align-items:center;justify-content:center;gap:9px;white-space:pre;line-height:1.35;letter-spacing:0;box-sizing:border-box;z-index:1;cursor:pointer;color:#293343}
+.node.l0{border-radius:19px;color:white;background:#173f38;font-weight:700;font-size:23px;box-shadow:0 6px 15px #193d3819,0 1px 3px #193d3814;gap:12px}
+.node.l0 svg{width:29px;height:29px;color:#bef1c8}
+.node.l1{font-size:17px;font-weight:650;color:var(--dark);background:var(--soft);border:1px solid var(--edge);border-radius:15px}
+.node.l1 svg{color:var(--dark);width:22px;height:22px}
+.node.l2{font-size:15px;font-weight:500;border-radius:7px}
+.node.l3{font-size:14px}
+.node.matched{background:#ffefae;color:#3d3522}
+.node:not(.l0):hover{background:var(--soft);box-shadow:0 0 0 2px var(--edge)}
+.node.selected:not(.l0){background:var(--soft);box-shadow:0 0 0 2px var(--tone)}
+.node.selected.l0:focus-visible{outline:3px solid #6cbda3;outline-offset:4px}
+.twist{position:absolute;display:grid;place-items:center;border-radius:50%;height:23px;width:23px;color:var(--dark);font-size:12px;font-family:system-ui,sans-serif;font-weight:600;z-index:3;background:white;border:1.3px solid var(--edge);line-height:1;box-shadow:0 1px 2px #25344806}
+.twist:before{content:"";position:absolute;inset:-5px}
+.twist.open{width:17px;height:17px;opacity:0;border:1px solid var(--tone)}
+.twist.open:focus-visible,.node:hover + .twist.open,.twist.open:hover{opacity:1}
+.node.selected + .twist.open{opacity:1}
+.twist:hover{background:var(--soft);border-color:var(--tone)}
+.twist svg{width:12px;height:12px;stroke-width:2}
+.panel{position:absolute;z-index:4;border:1px solid var(--border);border-radius:13px;background:white;box-shadow:var(--shadow);padding:5px;gap:3px}
+#tools{top:22px;left:22px;flex-direction:column}
+#tools .divider{width:22px;height:1px;margin:4px 0}
+.icon.active{background:#e2f3ec;color:#12664e}
+#actions{left:50%;transform:translateX(-50%);bottom:25px;gap:4px;padding:7px;border-radius:15px;box-shadow:0 6px 20px #24394a0d,0 1px 3px #24394a08}
+#actions button{height:37px;padding:0 12px;font-size:13px;font-weight:500}
+#actions button svg{width:17px;height:17px}
+#actions #addChild{background:#e5f5ee;color:#116348;font-weight:600}
+#actions #addChild:hover{background:#d0eee1}
+#actions #remove{padding:0 10px}
+#actions #remove:hover:not(:disabled){color:#bb414b;background:#fff1f3}
+#zoom{right:22px;bottom:26px}
+#zoom .icon{width:32px;height:32px}
+#zoomValue{font:500 13px system-ui;min-width:47px;height:32px}
+#helpBox{position:absolute;bottom:33px;left:23px;display:flex;align-items:center;gap:10px;color:#728090;font-size:12px;pointer-events:none}
+#helpBox button{width:30px;height:30px;pointer-events:auto;color:#657386;background:#fff;border:1px solid var(--border);border-radius:50%;box-shadow:var(--shadow)}
+#helpBox svg{width:16px;height:16px}
+.popover{position:absolute;right:22px;top:58px;background:white;border:1px solid var(--border);border-radius:14px;padding:6px;min-width:218px;box-shadow:0 8px 28px #142d4619;z-index:11}
+.popover button{display:flex;justify-content:flex-start;gap:10px;padding:10px 12px;width:100%;font-size:14px}
+.popover small{margin-left:auto;color:var(--muted)}
+.popover svg{width:17px;height:17px}
+.popover hr{height:1px;border:0;background:var(--border);margin:4px 7px}
+#finder{top:21px;right:22px;padding:6px;gap:2px;max-width:calc(100% - 44px)}
+#query{border:none;padding:0 6px;width:184px;min-width:60px;outline:none}
+#resultCount{min-width:43px;text-align:center;font-size:12px;white-space:nowrap;color:var(--muted)}
+#finder .icon{width:30px;height:30px;flex:none}
+#toast{position:absolute;bottom:96px;max-width:88vw;left:50%;transform:translateX(-50%);background:#203a35;color:white;box-shadow:var(--shadow);font-size:13px;padding:9px 15px;border-radius:9px;pointer-events:none;z-index:9}
+#outline{height:100%;overflow:auto;background:#f6f8fa;padding:35px 24px 130px}
+#tree{max-width:940px;margin:auto;background:white;border-radius:18px;box-shadow:var(--shadow);padding:24px;border:1px solid var(--border);min-width:275px}
+.treeRow{display:flex;align-items:center;gap:7px;border-radius:9px;margin:2px 0;position:relative;padding:5px 8px;cursor:pointer}
+.treeRow:hover{background:#f6f8fa}
+.treeRow.selected{background:var(--soft)}
+.treeRow .icon{width:29px;height:29px;flex:none}
+.treeRow .branchIcon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;color:var(--dark);background:var(--soft);flex:none}
+.treeRow .copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.copy strong{display:block;font-size:15px;font-weight:600}
+.copy small{white-space:pre-wrap;color:#667386;font-size:13px;line-height:1.65}
+.treeRow.root .copy strong{font-size:20px}
+.treeRow.branch{margin-top:16px}
+.treeRow.branch .copy strong{font-size:17px;color:var(--dark)}
+.treeRow .dot{width:7px;height:7px;border-radius:100%;background:var(--tone);margin:0 7px;flex:none}
+.treeRow .editRow{opacity:0}
+.treeRow:hover .editRow,.treeRow.selected .editRow,.editRow:focus-visible{opacity:1}
+.treeRow.matched .copy strong{background:#ffefae;width:fit-content}
+body.list #canvas,body.list #zoom,body.list #tools,body.list #helpText{display:none}
+dialog{border:1px solid var(--border);border-radius:19px;width:min(436px,92vw);max-height:90dvh;padding:24px 25px;color:var(--ink);box-shadow:0 20px 80px #13243125}
+dialog::backdrop{background:#182a3536;backdrop-filter:blur(2px)}
+dialog h2{font-size:19px;margin:0;overflow-wrap:anywhere}
+dialog .row{justify-content:space-between;gap:10px}
+#info{margin:6px 0 16px;color:#586679;font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+#fields label{display:block;font-size:13px;font-weight:600;margin:15px 0 6px}
+dialog input,dialog textarea{border:1px solid #cfd8e0;width:100%;border-radius:9px;padding:10px 11px;background:#fcfdfd}
+dialog textarea{resize:vertical;min-height:110px;line-height:1.7}
+dialog footer{display:flex;gap:9px;justify-content:flex-end;align-items:center;margin-top:23px}
+.secondary{border:1px solid var(--border);height:37px;padding:0 14px}
+.danger,.danger:hover{background:#bd4148;color:#fff}
+#helpContent .row{padding:8px 0;color:#455669;border-bottom:1px solid #eee}
+kbd{font:12px system-ui;padding:3px 7px;border:1px solid #dce2e8;border-radius:6px;color:#516173;background:#f6f8fa}
+#tip{position:fixed;z-index:25;max-width:min(320px,80vw);background:#253644;color:#fff;font-size:12px;line-height:1.7;border-radius:8px;padding:7px 11px;pointer-events:none;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:1100px){.status span,#helpText{display:none}#actions button{padding:0 9px}.status{margin:0}.switch button{padding:7px 10px}}
+@media(max-width:880px){
+  header{padding:0 14px;min-height:60px}.brand{gap:8px}#docTitle{font-size:15px;max-width:24vw}
+  #helpBox{bottom:24px;left:13px}#zoom{right:13px;bottom:81px}#actions{bottom:14px}
+  #tools{left:12px;top:14px}.switch button{width:39px;height:32px}.switch span,.status,.controls .divider,#export span{display:none}
+  #export{padding:0 10px;gap:3px}.controls{gap:0}.icon{width:33px;height:33px}
+}
+@media(max-width:620px){
+  .twist.open{opacity:1}
+  header{min-height:56px;padding:0 9px;gap:2px}.brand{gap:6px}.logo{width:29px;height:29px;border-radius:9px}.logo svg{width:21px;height:21px}
+  #docTitle{font-size:14px;max-width:32vw}.switch{position:static;transform:none;padding:3px;margin-left:auto;margin-right:4px}
+  .switch button{width:30px;height:28px}.controls .icon{width:30px}#import,#redo{display:none}#export{height:32px;margin-left:2px;padding:0 8px}#export svg:last-child{display:none}
+  .popover{top:51px;right:10px}#tools{gap:0;padding:3px}#tools .icon{height:31px;width:31px}
+  #actions{width:max-content;max-width:97%;gap:0;padding:5px}#actions button{font-size:12px;padding:0 8px;gap:4px}#actions .divider{margin:0 3px}
+  #actions #remove{padding:0 8px}#helpBox{bottom:83px}#zoom .icon{height:30px;width:30px}
+  #outline{padding:12px 8px 115px}#tree{padding:10px 6px}.treeRow{gap:4px;padding:5px 2px}.treeRow .editRow{opacity:1}
+  #toast{bottom:140px}#finder{right:8px;top:9px;max-width:calc(100% - 16px)}#fit{display:inline-flex}
+}
+@media(max-width:375px){.logo{display:none}#actions button{padding:0 6px}#actions .divider{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand">
+    <div class="logo" data-icon="map"></div>
+    <button id="docTitle" data-tip="重命名导图"></button>
+    <div id="status" class="status" role="status"></div>
+  </div>
+  <div class="switch" aria-label="切换视图">
+    <button id="mapMode" aria-label="思维导图" class="active" data-icon="mind"><span>思维导图</span></button>
+    <button id="listMode" aria-label="大纲视图" data-icon="list"><span>大纲视图</span></button>
+  </div>
+  <div class="controls">
+    <button class="icon" id="search" data-icon="search" data-tip="查找节点  Ctrl + F"></button>
+    <span class="divider"></span>
+    <button class="icon" id="undo" data-icon="undo" data-tip="撤销  Ctrl + Z"></button>
+    <button class="icon" id="redo" data-icon="redo" data-tip="重做  Ctrl + Y"></button>
+    <span class="divider"></span>
+    <button class="icon" id="import" data-icon="upload" data-tip="导入 JSON 备份"></button>
+    <button class="primary" id="export" aria-label="导出和文件选项" aria-expanded="false" data-icon="download"><span>导出</span><i style="display:flex" data-icon="down"></i></button>
+  </div>
+  <div id="menu" class="popover" hidden>
+    <button id="saveImage" data-icon="image">当前导图图片<small>PNG</small></button>
+    <button id="savePage" data-icon="page">可编辑网页<small>HTML</small></button>
+    <button id="saveData" data-icon="file">数据备份<small>JSON</small></button>
+    <hr>
+    <button id="loadData" data-icon="upload">导入备份</button>
+    <button id="reset" data-icon="reset">恢复初始内容</button>
+  </div>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <div id="canvas" tabindex="0" aria-label="思维导图画布">
+    <div id="world"><svg id="links" aria-hidden="true"></svg></div>
+  </div>
+  <div id="outline" hidden><div id="tree"></div></div>
+  <div id="tools" class="panel" role="toolbar" aria-label="画布工具">
+    <button class="icon active" id="pointer" data-tip="选择节点  V" data-icon="pointer"></button>
+    <button class="icon" id="hand" data-tip="移动画布  H" data-icon="hand"></button>
+    <div class="divider"></div>
+    <button class="icon" id="expand" data-tip="展开下一层" data-icon="expand"></button>
+    <button class="icon" id="collapse" data-tip="收起一层" data-icon="collapse"></button>
+  </div>
+  <div id="actions" class="panel" role="toolbar" aria-label="节点操作">
+    <button id="addChild" data-icon="plus" data-tip="添加子节点  Tab">添加子节点</button>
+    <button id="addPeer" data-icon="sibling" data-tip="添加同级节点  Enter">添加同级</button>
+    <span class="divider"></span>
+    <button id="edit" data-icon="pencil" data-tip="编辑标题与备注  F2">编辑节点</button>
+    <button id="remove" data-icon="bin" data-tip="删除节点  Delete"></button>
+  </div>
+  <div id="helpBox">
+    <button id="help" data-icon="help" data-tip="使用帮助与快捷键"></button>
+    <span id="helpText">双击编辑 · 点击数字展开</span>
+  </div>
+  <div id="zoom" class="panel" role="toolbar" aria-label="缩放画布">
+    <button class="icon" id="minus" data-icon="minus" data-tip="缩小"></button>
+    <button id="zoomValue" data-tip="还原为 100%">100%</button>
+    <button class="icon" id="plus" data-icon="plus" data-tip="放大"></button>
+    <span class="divider"></span>
+    <button class="icon" id="fit" data-icon="fit" data-tip="适应画布  0"></button>
+  </div>
+  <div id="finder" class="panel" hidden>
+    <input id="query" aria-label="搜索标题和备注" placeholder="搜索标题和备注" type="search">
+    <span id="resultCount"></span>
+    <button class="icon" id="prev" data-icon="up" aria-label="上一个"></button>
+    <button class="icon" id="next" data-icon="down" aria-label="下一个"></button>
+    <button class="icon" id="closeSearch" data-icon="close" aria-label="关闭搜索"></button>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</main>
+</div>
+<dialog id="dialog">
+  <form id="form">
+    <div class="row"><h2 id="heading"></h2><button class="icon" id="closeModal" type="button" data-icon="close" aria-label="关闭"></button></div>
+    <div id="info"></div>
+    <div id="fields">
+      <label for="titleInput" id="titleLabel">节点名称</label>
+      <input id="titleInput" autocomplete="off" maxlength="100" required>
+      <div id="noteField"><label for="noteInput">工作说明 / 备注</label><textarea id="noteInput" rows="4" maxlength="3000" placeholder="写下执行步骤、判断依据或交付内容…"></textarea></div>
+    </div>
+    <div id="helpContent" hidden></div>
+    <footer><button class="secondary" type="button" id="cancel">取消</button><button id="confirm" type="submit" class="primary">保存</button></footer>
+  </form>
+</dialog>
+<div id="tip" hidden></div>
+<script id="seed" type="application/json" data-key="ecommerce-ops-map">
+{
+  "version": 1,
+  "name": "电商运营工作流",
+  "root": {
+    "id": "n0",
+    "title": "电商运营",
+    "note": "从经营规划和商品准备开始，依次推进活动、获客、成交和履约，再用复盘结论更新下一轮目标。",
+    "children": [
+      {
+        "id": "n1",
+        "title": "经营规划",
+        "note": "先确定卖给谁、卖多少、能不能赚钱，再把目标拆到具体渠道和负责人。",
+        "children": [
+          {
+            "id": "n2",
+            "title": "市场与竞品调研",
+            "note": "交付一张同款比价表。选定相同时段、地区和购买条件，记录可核对的链接与截图。",
+            "children": [
+              {
+                "id": "n3",
+                "title": "拆解用户需求",
+                "note": "从搜索词、咨询和差评中归纳用户关心的场景，例如宠物毛发、门槛和基站安装。",
+                "children": []
+              },
+              {
+                "id": "n4",
+                "title": "筛选同款与替代品",
+                "note": "同款对齐型号、版本、赠品和安装。竞品另列用户愿意多付钱的功能与证据。",
+                "children": []
+              },
+              {
+                "id": "n5",
+                "title": "核验真实到手价",
+                "note": "在确认订单页分别记录普通价、新客价、会员价与地区补贴价，注明可售情况。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n6",
+            "title": "销售目标拆解",
+            "note": "将月度目标拆到店铺、渠道、版本和日期。先对齐目标按支付件数还是扣退款后件数统计。",
+            "children": [
+              {
+                "id": "n7",
+                "title": "确认经营基线",
+                "note": "对照上月和去年同期的平销、活动日销量与退货，标记断货和异常大单。",
+                "children": []
+              },
+              {
+                "id": "n8",
+                "title": "分配渠道与版本",
+                "note": "例如店铺月目标 300 台，水箱与上下水按 7∶3 分配，分别为 210 和 90 台。",
+                "children": []
+              },
+              {
+                "id": "n9",
+                "title": "倒推流量缺口",
+                "note": "假设人均购买 1 台，支付转化 4%，售出 40 台需要 1,000 位访客。与现有访客比较可行性。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n10",
+            "title": "渠道与预算分配",
+            "note": "明确每个渠道的主要任务、费用上限、目标与验收日期。",
+            "children": [
+              {
+                "id": "n11",
+                "title": "明确各平台分工",
+                "note": "按历史数据判断哪些入口适合拉新、讲解或成交。分别看拼多多团购、抖音直播、淘系搜索和京东活动。",
+                "children": []
+              },
+              {
+                "id": "n12",
+                "title": "核定资源与预算",
+                "note": "列出可售库存、推广费、达人佣金、活动补贴和可执行时段，写清费用承担方。",
+                "children": []
+              },
+              {
+                "id": "n13",
+                "title": "排出经营日历",
+                "note": "按报名、预热、开卖、结束、对账五个节点排期。每项指定负责人和交付日期。",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "icon": "compass"
+      },
+      {
+        "id": "n14",
+        "title": "商品运营",
+        "note": "从选品备货到上架检查，确保用户看到的是能购买、可履约、符合利润要求的商品。",
+        "children": [
+          {
+            "id": "n15",
+            "title": "选品与备货",
+            "note": "交付 SKU 清单和补货计划。SKU 指可以独立定价与备货的具体规格。",
+            "children": [
+              {
+                "id": "n16",
+                "title": "确认主推款与搭配款",
+                "note": "区分引流、主销和利润款，记录对应场景和库存。搭配耗材时注明适用机型。",
+                "children": []
+              },
+              {
+                "id": "n17",
+                "title": "核实可售库存",
+                "note": "核对实物、已占用量、可调拨量、在途到货日与活动锁定量，避免跨店重复承诺。",
+                "children": []
+              },
+              {
+                "id": "n18",
+                "title": "测算补货数量",
+                "note": "以预计日销乘以补货周期，再加安全库存，扣除可售和周期内能到货的数量。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n19",
+            "title": "定价与利润测算",
+            "note": "活动前对比日常卖、跟价和获得供应支持后的单台贡献利润。",
+            "children": [
+              {
+                "id": "n20",
+                "title": "还原订单结算",
+                "note": "把商家券、平台出资、扣点和退款逐项对到订单账单。顾客实付与商家结算可能不同。",
+                "children": []
+              },
+              {
+                "id": "n21",
+                "title": "核算单台贡献",
+                "note": "商家结算收入减进货成本，再减尚未扣除的运费、服务费、投放等变动费用。单项费用只记一次。",
+                "children": []
+              },
+              {
+                "id": "n22",
+                "title": "倒推可承受成本",
+                "note": "结算收入 1,750 元，其他单台费用 45 元，至少留 40 元时，可承受进货成本为 1,665 元。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n23",
+            "title": "商品上架与优化",
+            "note": "上架前完成标题、图片、规格、商品承诺和购买测试。",
+            "children": [
+              {
+                "id": "n24",
+                "title": "核对类目与资质",
+                "note": "核对品牌授权、型号、类目属性和对应资质。图片、规格名、实物及发货编码逐一对应。",
+                "children": []
+              },
+              {
+                "id": "n25",
+                "title": "制作主图与详情",
+                "note": "先回答用户最常问的问题。扫拖机可对照水箱版和上下水版，展示使用场景、尺寸和安装条件。",
+                "children": []
+              },
+              {
+                "id": "n26",
+                "title": "逐个规格检查下单页",
+                "note": "选不同规格与收货地，检查价格、库存、赠品、运费、时效和服务承诺，留存页面记录。",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "icon": "tag"
+      },
+      {
+        "id": "n27",
+        "title": "活动运营",
+        "note": "筛选合适活动，测算让利空间，跟进审核、排期、库存和售后成本。",
+        "children": [
+          {
+            "id": "n28",
+            "title": "活动筛选与报名",
+            "note": "按本场招商页查类目、资质、价格校验期、活动费用、库存和退出条件。",
+            "children": [
+              {
+                "id": "n29",
+                "title": "比较活动机会",
+                "note": "把拼多多百补与团购、淘系大促、京东秒杀和抖音活动分别列行，标注目标受众和可投入货量。",
+                "children": []
+              },
+              {
+                "id": "n30",
+                "title": "核对报名条件",
+                "note": "确认商品和店铺是否符合本场要求。记录报名截止时间、活动价校验条件及实际审核结果。",
+                "children": []
+              },
+              {
+                "id": "n31",
+                "title": "确认排期与资源位",
+                "note": "资源位是平台提供的具体展示位置。核准商品 ID、团型、上场时段和活动库存，保存报名记录。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n32",
+            "title": "优惠与价格校验",
+            "note": "在实际购买条件下预演最低实付，核清各项费用出资与结算方式。",
+            "children": [
+              {
+                "id": "n33",
+                "title": "检查优惠叠加",
+                "note": "逐项核对立减、店铺券、会员券、支付优惠的门槛与互斥规则。以结算页和本场规则验证。",
+                "children": []
+              },
+              {
+                "id": "n34",
+                "title": "区分限定补贴",
+                "note": "核对地区、收货地址、名额、产品资格和使用时段。将地方补贴价与全国普通价分列。",
+                "children": []
+              },
+              {
+                "id": "n35",
+                "title": "评估价保与利润",
+                "note": "核对历史订单价保条件和承担方，估算差额成本。若低于利润底线，先调整方案或洽谈支持。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n36",
+            "title": "活动执行与监控",
+            "note": "开卖前预检，开卖中分入口记录异常，结束后验收增量与利润。",
+            "children": [
+              {
+                "id": "n37",
+                "title": "开卖前核验",
+                "note": "检查主推链接、实际券后价、可售量、客服口径和仓库产能。记录原价及普通时段基线。",
+                "children": []
+              },
+              {
+                "id": "n38",
+                "title": "定位资源位异常",
+                "note": "外站低价只是线索。按本店活动状态、排期、库存和对标明细核实原因，区分场次结束和价格校验失败。",
+                "children": []
+              },
+              {
+                "id": "n39",
+                "title": "收尾与效果核对",
+                "note": "核实活动结束后价格和库存，跟踪补贴到账、退款和价保。对比全店净销量，排查入口间转移。",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "icon": "calendar"
+      },
+      {
+        "id": "n40",
+        "title": "流量与转化",
+        "note": "按入口区分曝光、点击、访客和支付。每次优先测试一个影响成交的环节。",
+        "children": [
+          {
+            "id": "n41",
+            "title": "搜索与推荐流量",
+            "note": "将搜索、推荐、活动和广告分开，找出少的是展示、点击还是付款。",
+            "children": [
+              {
+                "id": "n42",
+                "title": "梳理搜索需求",
+                "note": "对照搜索词和商品属性，区分品牌型号、使用场景及功能词。删去不相关或缺少证据的描述。",
+                "children": []
+              },
+              {
+                "id": "n43",
+                "title": "检查曝光与点击",
+                "note": "曝光下降先核查上架、排期和库存。曝光稳定但点击率下降，再对比主图、价格和同屏竞品。",
+                "children": []
+              },
+              {
+                "id": "n44",
+                "title": "测试商品页转化",
+                "note": "在同入口和近似流量下测试一个改动，观察每千次曝光支付买家及退款后利润。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n45",
+            "title": "内容与直播",
+            "note": "规划种草、讲解、点击商品、下单和售后各阶段的内容。",
+            "children": [
+              {
+                "id": "n46",
+                "title": "准备选题与脚本",
+                "note": "从顾客问题切入，例如没有预留下水口怎样选。用真实场景演示，说明适用范围。",
+                "children": []
+              },
+              {
+                "id": "n47",
+                "title": "核验直播商品与权益",
+                "note": "确认挂载版本、价格条件、赠品和限量库存，统一主播和客服表述，记录讲解时段。",
+                "children": []
+              },
+              {
+                "id": "n48",
+                "title": "比较各内容入口",
+                "note": "拆开短视频、直播间和商品卡的流量与支付率。先算入口占比变化，再判断页面是否需要修改。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n49",
+            "title": "广告投放与优化",
+            "note": "先定投入上限与验收条件，结合退款后贡献评估是否追加预算。",
+            "children": [
+              {
+                "id": "n50",
+                "title": "设置目标与预算",
+                "note": "确定引流、拉新或成交目标，单独记录千川等广告消耗、佣金与其他费用。",
+                "children": []
+              },
+              {
+                "id": "n51",
+                "title": "小范围对照测试",
+                "note": "同一时段、相似人群下比较两套素材，尽量固定价格和库存。提前写好观察周期与停止条件。",
+                "children": []
+              },
+              {
+                "id": "n52",
+                "title": "复核投放回报",
+                "note": "确认广告成交归因窗口和退款口径。用留存订单贡献减广告消耗，结合自然成交变化判断是否扩量。",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "icon": "megaphone"
+      },
+      {
+        "id": "n53",
+        "title": "订单与售后",
+        "note": "从用户咨询、审单到配送、安装及退换货，把每个异常落实到责任人和处理时限。",
+        "children": [
+          {
+            "id": "n54",
+            "title": "售前咨询与审单",
+            "note": "把用户购买条件、商品和履约信息对齐，防止发错规格、漏赠品或重复发货。",
+            "children": [
+              {
+                "id": "n55",
+                "title": "确认购买需求",
+                "note": "核对版本、能否安装、服务地区及配送时效。记录顾客最常犹豫的原因。",
+                "children": []
+              },
+              {
+                "id": "n56",
+                "title": "检查订单信息",
+                "note": "按店内流程核实支付状态、商品编码、数量、赠品与备注。异常单单列，查明原因再处理。",
+                "children": []
+              },
+              {
+                "id": "n57",
+                "title": "核对特殊订单",
+                "note": "涉及补贴、预售或换货时，按对应活动和订单条件复核，记录问题与处理结果。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n58",
+            "title": "仓储发货与物流",
+            "note": "根据可售库存和履约承诺安排出库，追踪揽收、运输及签收。",
+            "children": [
+              {
+                "id": "n59",
+                "title": "分仓与调拨",
+                "note": "按收货区域、时效和仓库可用量匹配。缺货时核实调拨或补货日期，及时同步客服。",
+                "children": []
+              },
+              {
+                "id": "n60",
+                "title": "核验发货与揽收",
+                "note": "核对实发商品、物流单号与真实揽收记录，关注临近承诺时限但未揽收的订单。",
+                "children": []
+              },
+              {
+                "id": "n61",
+                "title": "跟进异常与安装",
+                "note": "对停滞、破损、拒收和安装异常分别记录责任人、下一次反馈时间及处理凭证。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n62",
+            "title": "退款退货与客诉",
+            "note": "跟踪售后申请、退货入库、退款对账和问题改进。",
+            "children": [
+              {
+                "id": "n63",
+                "title": "分类售后原因",
+                "note": "区分商品质量、安装限制、价格变化、物流和描述偏差，按版本及渠道统计。",
+                "children": []
+              },
+              {
+                "id": "n64",
+                "title": "核验退换处理",
+                "note": "核实平台时限、退回实物、序列号、赠品和退款状态，避免重复退款或重复补发。",
+                "children": []
+              },
+              {
+                "id": "n65",
+                "title": "反馈高频问题",
+                "note": "把高频原因反馈给商品、客服或供应链。修改安装说明后，观察相同售后窗口的退货率变化。",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "icon": "box"
+      },
+      {
+        "id": "n66",
+        "title": "数据复盘",
+        "note": "从每日巡店、异常定位到周月经营复盘，把问题转成有负责人和复核日期的行动。",
+        "children": [
+          {
+            "id": "n67",
+            "title": "日常巡店与日报",
+            "note": "早上核对昨日经营结果和待办，白天跟踪异常，交班前记录处理状态。",
+            "children": [
+              {
+                "id": "n68",
+                "title": "早间巡检",
+                "note": "看目标进度、异常订单、价格变化、资源位、库存、广告消耗和待处理售后，先处理有时限的问题。",
+                "children": []
+              },
+              {
+                "id": "n69",
+                "title": "更新核心指标",
+                "note": "按店铺和 SKU 更新访客、支付买家、支付件数、成交额、退款及利润。注明数据更新时间。",
+                "children": []
+              },
+              {
+                "id": "n70",
+                "title": "交班与预警",
+                "note": "写清已确认的变化、仍缺的证据、负责人及下一次复核时间。异常保留对应后台原文。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n71",
+            "title": "经营异常诊断",
+            "note": "先确认口径与基准，再分渠道、版本、流量入口找变化最大的一项。",
+            "children": [
+              {
+                "id": "n72",
+                "title": "校验统计口径",
+                "note": "相同店铺、时段、规格和入口比较。支付人数与成交件数分开，零访客时转化率记为无可计算值。",
+                "children": []
+              },
+              {
+                "id": "n73",
+                "title": "拆分访客与转化",
+                "note": "支付件数 = 访客 × 支付转化率 × 人均购买件数。访客减半而转化稳定，优先核查入口流量。",
+                "children": []
+              },
+              {
+                "id": "n74",
+                "title": "验证原因与反例",
+                "note": "把价格、排期、库存和投放放在同一时间线。对比未受影响入口，找能推翻原判断的证据。",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "n75",
+            "title": "周月复盘与计划",
+            "note": "讲清完成情况、差距、证据、下一步行动和需要的支持，更新下一周期规划。",
+            "children": [
+              {
+                "id": "n76",
+                "title": "复核净销量与利润",
+                "note": "按一致售后观察期核对支付、退货、平台费用、物流、广告和返利，解释销量与利润为何不同步。",
+                "children": []
+              },
+              {
+                "id": "n77",
+                "title": "提出行动与支持需求",
+                "note": "按影响和可控性排序，量化所需价格支持、库存或预算，说明拿到支持后做什么。",
+                "children": []
+              },
+              {
+                "id": "n78",
+                "title": "约定验收并更新目标",
+                "note": "每项行动写明负责人、截止日、基准、目标和停止条件。将验证结果带回下一轮经营规划。",
+                "children": []
+              }
+            ]
+          }
+        ],
+        "icon": "chart"
+      }
+    ]
+  }
+}
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const icons = {
+  map:"M6 12h4q3 0 3-3V6q0-2 2-2h3M11 12h7m-8 0q3 0 3 3v3q0 2 2 2h3 M6 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M22 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M22 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M22 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
+  mind:"M8 12h8M6 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0H7Q10 12 10 9V7Q10 5 13 5h3M7 12Q10 12 10 15V17Q10 19 13 19h3M16 3h6v4h-6zM16 10h6v4h-6zM16 17h6v4h-6z",
+  list:"M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3",
+  saved:"M7 18H6a4 4 0 0 1-.9-7.9A7 7 0 0 1 18.5 9 4.6 4.6 0 0 1 20 17M9 16l3 3 5-6",
+  warning:"M12 3 2 21h20zM12 9v5m0 3v.3",
+  search:"M18.2 10.5a7.7 7.7 0 1 1-15.4 0 7.7 7.7 0 0 1 15.4 0ZM16 16l5 5",
+  undo:"M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v1",
+  redo:"m15 5 6 6-6 6m6-6H10a6 6 0 0 0-6 6v1",
+  download:"M12 3v12m-5-5 5 5 5-5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4",
+  upload:"M12 15V3m-5 5 5-5 5 5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4",
+  down:"m6 9 6 6 6-6",up:"m6 15 6-6 6 6",right:"m9 6 6 6-6 6",
+  pointer:"M4 3 20 13l-7 1-4 7z",
+  hand:"M7 13V6a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5.5a1.6 1.6 0 0 1 3.2 0V12 9a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-7 7h-1q-3 0-5-3L3 13q-1-2 1.1-2.4Q5 10.4 7 13Z",
+  expand:"M12 2v20M8 6l4-4 4 4M8 18l4 4 4-4M3 12h5m8 0h5",
+  collapse:"M12 2v6M8 4l4 4 4-4M12 22v-6M8 20l4-4 4 4M3 12h18",
+  plus:"M12 4v16M4 12h16",minus:"M4 12h16",
+  sibling:"M8 5h13v5H8zM3 7v8q0 3 3 3h3M16 14v8m-4-4h8",
+  pencil:"m15 5 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1z",
+  bin:"M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7",
+  help:"M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2m0 3h.01",
+  fit:"M3 9V4q0-1 1-1h5M15 3h5q1 0 1 1v5M3 15v5q0 1 1 1h5M15 21h5q1 0 1-1v-5M7 8h10v8H7z",
+  close:"M6 6l12 12M18 6 6 18",
+  bag:"M5 7h14l1.4 13q0 1-1.5 1H5q-1.5 0-1.5-1zM8.5 9V6.5a3.5 3.5 0 0 1 7 0V9M9 13q3 4 6 0",
+  compass:"M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M16.4 7.6l-2.8 6-6 2.8 2.8-6z",
+  tag:"M3 4q0-1 1-1h8l9 9q1 1 0 2l-7 7q-1 1-2 0l-9-9ZM9.3 8a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0",
+  calendar:"M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M9 15l2 2 4-4",
+  megaphone:"M4 9h5l11-5v15L9 14H4a2.5 2.5 0 0 1 0-5ZM9 9v5M5 14l2 7h4l-2-7",
+  box:"m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4",
+  chart:"M3 3v16q0 2 2 2h16M8 16v-5m5 5V5m5 11V8",
+  image:"M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 17l5-5 4 4 4-5 5 5M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
+  file:"M6 2h8l5 5v15H5V2zM14 2v6h5M9 12h6M9 16h5",
+  page:"M3 4h18v16H3zM3 8h18M10 12l-2 2 2 2m4-4 2 2-2 2",
+  reset:"M3 4v6h6M3 10a9 9 0 1 1 1 7"
+};
+function icon(name){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("aria-hidden","true");
+  const path=document.createElementNS(svg.namespaceURI,"path");
+  path.setAttribute("d",icons[name]);
+  svg.append(path);
+  return svg;
+}
+function element(tag,css,value){
+  const el=document.createElement(tag);
+  el.className=css;
+  if(value!==undefined) el.textContent=value;
+  return el;
+}
+document.querySelectorAll("[data-icon]").forEach(el=>el.prepend(icon(el.dataset.icon)));
+document.querySelectorAll("button[data-tip]").forEach(el=>{
+  if(!el.textContent.trim()) el.setAttribute("aria-label",el.dataset.tip);
+});
+const original=JSON.parse($("seed").textContent);
+const key="ops-map.v1."+$("seed").dataset.key;
+const palette=[
+  ["#9274e0","#f0eafd","#6747b1","#d5c6f6"],
+  ["#5899ea","#e4f0ff","#2666b7","#b6d4fa"],
+  ["#32b298","#ddf6ee","#147864","#a1e3d1"],
+  ["#f49952","#ffecd9","#b75819","#ffcd9e"],
+  ["#e77fa2","#fce6ef","#b3416e","#f6bcd0"],
+  ["#78af54","#eaf5df","#477b26","#c6e2ae"]
+];
+const categoryIcons=["compass","tag","calendar","megaphone","box","chart"];
+const mobile=()=>innerWidth<=620;
+function validate(data){
+  const ids=new Set();
+  const fail=()=>{throw Error("文件格式无效或超出上限（2,000 个节点、40 层）")};
+  function read(n,depth){
+    if(!n || depth>40 || ids.size>=2000 || typeof n.id!=="string" || !/^[\w-]{1,72}$/.test(n.id) ||
+      ids.has(n.id) || !Array.isArray(n.children) || typeof n.title!=="string" ||
+      !n.title.trim() || n.title.length>100 || typeof n.note!=="string" || n.note.length>3000) fail();
+    ids.add(n.id);
+    const node={id:n.id,title:n.title.trim().replace(/[\r\n]+/g," "),note:n.note,children:n.children.map(c=>read(c,depth+1))};
+    if(categoryIcons.includes(n.icon)) node.icon=n.icon;
+    return node;
+  }
+  if(!data || data.version!==1 || typeof data.name!=="string" || !data.name.trim() || data.name.length>100) fail();
+  const root=read(data.root,0);
+  const folded=Array.isArray(data.folded)?data.folded.filter(id=>ids.has(id)&&id!==root.id):null;
+  return {version:1,name:data.name.trim(),root,folded};
+}
+let doc=validate(original);
+let conflict=false,storageBlocked=false;
+try{
+  const saved=localStorage.getItem(key);
+  if(saved) doc=validate(JSON.parse(saved));
+}catch{storageBlocked=true}
+let folded=new Set(doc.folded || doc.root.children.flatMap(b=>mobile()?[b.id,...b.children.map(n=>n.id)]:b.children.map(n=>n.id)));
+let selected=doc.root.id, inList=false,hand=false;
+let index=new Map(),matches=[],hit=0;
+const past=[],future=[];
+function rebuild(){
+  index.clear();
+  function visit(n,parent,depth,color){
+    index.set(n.id,{n,parent,depth,color});
+    n.children.forEach((kid,i)=>visit(kid,n,depth+1,depth===0?i%6:color));
+  }
+  visit(doc.root,null,0,2);
+  if(!index.has(selected)) selected=doc.root.id;
+}
+function getCurrent(){return index.get(selected)}
+function snapshot(){
+  return JSON.stringify({...doc,folded:[...folded]});
+}
+function status(){
+  const problem=conflict||storageBlocked;
+  $("status").classList.toggle("warn",problem);
+  $("status").replaceChildren(icon(problem?"warning":"saved"),element("span","",problem?"请导出备份":"已保存"));
+  $("status").dataset.tip=conflict?"其他窗口修改了导图，请先导出当前版本":"已自动保存在当前浏览器";
+  if(storageBlocked) $("status").dataset.tip="本地保存不可用，请导出备份";
+}
+function save(){
+  if(!conflict&&!storageBlocked){
+    try{localStorage.setItem(key,snapshot())}catch{storageBlocked=true;toast("本地存储不可用，请导出备份")}
+  }
+  status();
+}
+window.addEventListener("storage",e=>{
+  if(e.key===key && e.newValue!==snapshot()){
+    conflict=true;
+    status();
+    toast("另一窗口已修改导图，自动保存已暂停，请导出本页备份。");
+  }
+});
+let toastTimer;
+function toast(text){
+  clearTimeout(toastTimer);
+  $("toast").textContent=text;
+  $("toast").hidden=false;
+  toastTimer=setTimeout(()=>$("toast").hidden=true,3200);
+}
+function paint(el,color){
+  ["--tone","--soft","--dark","--edge"].forEach((k,i)=>el.style.setProperty(k,palette[color][i]));
+}
+function buttons(){
+  $("docTitle").textContent=doc.name;
+  document.title=doc.name+" · 思维导图";
+  $("addPeer").disabled=$("remove").disabled=selected===doc.root.id;
+  $("undo").disabled=!past.length;
+  $("redo").disabled=!future.length;
+  $("mapMode").setAttribute("aria-pressed",!inList);
+  $("listMode").setAttribute("aria-pressed",inList);
+}
+function reveal(id){
+  let entry=index.get(id);
+  while(entry && entry.parent){
+    folded.delete(entry.parent.id);
+    entry=index.get(entry.parent.id);
+  }
+}
+function mark(){
+  past.push({text:snapshot(),selected});
+  if(past.length>55) past.shift();
+  future.length=0;
+}
+function finish(reset=false){
+  rebuild();
+  reveal(selected);
+  if(!$("finder").hidden) closeFind();
+  render();
+  if(reset) fit();
+  else focusSelection();
+  save();
+}
+function historyStep(source,target){
+  if(!source.length) return;
+  target.push({text:snapshot(),selected});
+  const entry=source.pop();
+  doc=JSON.parse(entry.text);
+  folded=new Set(doc.folded);
+  selected=entry.selected;
+  finish();
+}
+const canvas=$("canvas"),world=$("world");
+const measure=document.createElement("canvas").getContext("2d");
+const fontFamily='"Microsoft YaHei UI","PingFang SC","Microsoft YaHei",sans-serif';
+function nodeFont(depth){
+  return ["700 23px ","650 17px ","500 15px ","500 14px "][Math.min(depth,3)]+fontFamily;
+}
+function dimensions(n,depth){
+  measure.font=nodeFont(depth);
+  const lines=[];
+  let line="";
+  const max=depth===0?266:208;
+  for(const ch of n.title){
+    if(measure.measureText(line+ch).width>max && line){lines.push(line);line=ch}
+    else line+=ch;
+  }
+  lines.push(line);
+  const textWidth=Math.ceil(Math.max(...lines.map(l=>measure.measureText(l).width)));
+  const level=Math.min(depth,3);
+  const w=Math.max([192,148,126,75][level],textWidth+[85,70,24,22][level]);
+  const h=[72,54,37,35][level]+(lines.length-1)*[32,24,21,20][level];
+  return {w,h,lines};
+}
+let boxes=[],connections=[],bounds,scale=1,tx=0,ty=0,autoFit=true;
+const elements=new Map();
+function layout(){
+  boxes=[];
+  connections=[];
+  bounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+  const compact=mobile();
+  function subtree(n,depth,side,color){
+    const kids=folded.has(n.id)?[]:n.children.map(c=>subtree(c,depth+1,side,color));
+    const size=dimensions(n,depth);
+    const gap=depth===1?16:12;
+    const span=Math.max(size.h,kids.reduce((s,c)=>s+c.span,0)+Math.max(0,kids.length-1)*gap);
+    return {n,depth,side,color,kids,span,gap,...size};
+  }
+  function place(box,x,y){
+    const {n,w,h,depth,side,kids,gap}=box;
+    Object.assign(box,{x,y});
+    box.base=y+(depth>=2?h/2+1:0);
+    box.symbol=depth===0?"bag":depth===1?(n.icon||categoryIcons[box.color]):null;
+    boxes.push(box);
+    bounds.left=Math.min(bounds.left,x-w/2-21);
+    bounds.right=Math.max(bounds.right,x+w/2+21);
+    bounds.top=Math.min(bounds.top,y-h/2-3);
+    bounds.bottom=Math.max(bounds.bottom,y+h/2+4);
+    let cy=y-box.span/2;
+    for(const kid of kids){
+      const distance=depth===1?74:54;
+      place(kid,x+side*(w/2+distance+kid.w/2),cy+kid.span/2);
+      connect(box,kid);
+      cy+=kid.span+gap;
+    }
+  }
+  function connect(a,b){
+    const d=b.side;
+    const start=a.x+d*(a.w/2-(a.depth<=1?5:0));
+    const end=b.x-d*(b.w/2-(b.depth===1?5:0));
+    const dx=end-start;
+    const mid=a.depth===0 ? .48 : .52;
+    let path='M '+start+' '+a.base+' C '+(start+dx*mid)+' '+a.base+' '+(end-dx*mid)+' '+b.base+' '+end+' '+b.base;
+    if(b.depth>1) path+=' H '+(b.x+d*b.w/2);
+    connections.push({path,color:palette[b.color][0],width:b.depth===1?3.5:b.depth===2?1.9:1.5});
+  }
+  // Portrait screens use a vertical tree, keeping the labels at reading size.
+  if(compact){
+    let rowTop=0;
+    function addRow(n,depth,parent){
+      const {color}=index.get(n.id);
+      const size=dimensions(n,depth);
+      if(depth===1) size.w=Math.max(180,size.w);
+      const left=depth===0?0:42+(depth-1)*34;
+      const b={n,depth,color,side:1,kids:[],span:0,...size};
+      place(b,left+size.w/2,rowTop+size.h/2);
+      rowTop+=size.h+(depth===0?27:depth===1?21:13);
+      if(parent){
+        const startX=left-23;
+        const previous=parent.kids.at(-1);
+        const startY=previous ? previous.base-14 : parent.y+parent.h/2;
+        let path='M '+startX+' '+startY+' V '+(b.base-14)+' Q '+startX+' '+b.base+' '+(startX+14)+' '+b.base+' H '+(depth===1?left+2:left+b.w);
+        connections.push({path,color:palette[color][0],width:depth===1?2.5:1.6});
+        parent.kids.push(b);
+      }
+      if(!folded.has(n.id)){
+        n.children.forEach(c=>addRow(c,depth+1,b));
+        if(depth>0&&n.children.length) rowTop+=9;
+      }
+      return b;
+    }
+    addRow(doc.root,0,null);
+    return;
+  }
+  const root={n:doc.root,color:2,side:1,depth:0,kids:[],span:0,...dimensions(doc.root,0)};
+  place(root,0,0);
+  const half=Math.ceil(doc.root.children.length/2);
+  for(const side of [-1,1]){
+    const branch=side<0?doc.root.children.slice(0,half):doc.root.children.slice(half);
+    const groups=branch.map(n=>subtree(n,1,side,index.get(n.id).color));
+    const gap=60;
+    const height=groups.reduce((s,b)=>s+b.span,0)+Math.max(0,groups.length-1)*gap;
+    let y=-height/2;
+    for(const group of groups){
+      place(group,side*(root.w/2+116+group.w/2),y+group.span/2);
+      connect(root,group);
+      y+=group.span+gap;
+    }
+  }
+}
+function makeButton(css,description,callback){
+  const btn=element("button",css);
+  btn.setAttribute("aria-label",description);
+  btn.onclick=callback;
+  return btn;
+}
+function drawMap(){
+  layout();
+  const svg=$("links");
+  svg.replaceChildren();
+  for(const link of connections){
+    const path=document.createElementNS(svg.namespaceURI,"path");
+    path.setAttribute("d",link.path);
+    path.setAttribute("stroke",link.color);
+    path.setAttribute("stroke-width",link.width);
+    svg.append(path);
+  }
+  const items=document.createDocumentFragment();
+  for(const b of boxes){
+    const {n,x,y,w,h,depth,side,color}=b;
+    const el=makeButton("node l"+Math.min(depth,3),n.title,()=>choose(n.id));
+    if(b.symbol) el.append(icon(b.symbol));
+    el.append(element("span","",b.lines.join("\n")));
+    paint(el,color);
+    Object.assign(el.style,{left:x-w/2+"px",top:y-h/2+"px",width:w+"px",height:h+"px"});
+    el.dataset.id=n.id;
+    el.dataset.tip=n.note||"双击编辑节点";
+    el.ondblclick=()=>editNode("edit",n.id);
+    el.oncontextmenu=e=>{e.preventDefault();choose(n.id);editNode("edit",n.id)};
+    items.append(el);
+    elements.set(n.id,el);
+    if(depth>0 && n.children.length){
+      const closed=folded.has(n.id);
+      const text=(closed?"展开":"收起")+n.title;
+      const toggle=makeButton("twist"+(closed?"":" open"),text,()=>toggleNode(n.id));
+      toggle.dataset.tip=text+" · "+n.children.length+" 个子节点";
+      toggle.setAttribute("aria-expanded",!closed);
+      toggle.append(closed?String(n.children.length):icon("minus"));
+      paint(toggle,color);
+      const radius=closed?11.5:8.5;
+      toggle.style.left=x+side*(w/2+radius+4)-radius+"px";
+      toggle.style.top=b.base-radius+"px";
+      items.append(toggle);
+    }
+  }
+  world.replaceChildren(svg,items);
+  $("expand").disabled=!boxes.some(b=>b.n.children.length&&folded.has(b.n.id));
+  $("collapse").disabled=!boxes.some(b=>b.depth>1);
+  transform();
+}
+function drawOutline(){
+  const frag=document.createDocumentFragment();
+  function visit(n){
+    const {depth,color}=index.get(n.id);
+    const row=element("div","treeRow"+(depth===0?" root":depth===1?" branch":""));
+    row.style.marginLeft=Math.min(depth,7)*(mobile()?12:23)+"px";
+    row.dataset.id=n.id;
+    paint(row,color);
+    const closed=folded.has(n.id);
+    if(n.children.length && depth>0){
+      const toggle=makeButton("icon",(closed?"展开":"收起")+n.title,e=>{e.stopPropagation();toggleNode(n.id)});
+      toggle.append(icon(closed?"right":"down"));
+      toggle.setAttribute("aria-expanded",!closed);
+      row.append(toggle);
+    }else if(depth>0) row.append(element("span","dot"));
+    if(depth<=1){
+      const symbol=element("div","branchIcon");
+      symbol.append(icon(depth===0?"bag":n.icon||categoryIcons[color]));
+      row.append(symbol);
+    }
+    const copy=element("div","copy");
+    copy.append(element("strong","",n.title));
+    if(n.note) copy.append(element("small","",n.note));
+    row.append(copy);
+    const edit=makeButton("icon editRow","编辑"+n.title,e=>{e.stopPropagation();choose(n.id);editNode("edit",n.id)});
+    edit.append(icon("pencil"));
+    row.append(edit);
+    row.onclick=()=>choose(n.id);
+    copy.ondblclick=()=>editNode("edit",n.id);
+    elements.set(n.id,row);
+    frag.append(row);
+    if(!closed) n.children.forEach(visit);
+  }
+  visit(doc.root);
+  $("tree").replaceChildren(frag);
+}
+function choose(id){
+  if(!index.has(id)) return;
+  const old=elements.get(selected);
+  if(old){old.classList.remove("selected");old.setAttribute("aria-pressed","false")}
+  selected=id;
+  const current=elements.get(id);
+  if(current){current.classList.add("selected");current.setAttribute("aria-pressed","true")}
+  buttons();
+}
+function render(){
+  hideTip();
+  elements.clear();
+  if(inList) drawOutline();
+  else drawMap();
+  for(const id of matches) elements.get(id)?.classList.add("matched");
+  choose(selected);
+}
+function toggleNode(id){
+  if(!index.get(id)?.n.children.length || id===doc.root.id) return;
+  const wasClosed=folded.has(id);
+  if(wasClosed) folded.delete(id);
+  else folded.add(id);
+  selected=id;
+  render();
+  if(!inList && !mobile() && autoFit && fitScale()>=.73) fit();
+  else focusSelection(wasClosed);
+  save();
+}
+function changeDepth(more){
+  const candidates=boxes.filter(b=>b.depth>0 && b.n.children.length && folded.has(b.n.id)===more);
+  if(!candidates.length) return;
+  const level=(more?Math.min:Math.max)(...candidates.map(b=>b.depth));
+  for(const b of candidates){
+    if(b.depth===level) more?folded.delete(b.n.id):folded.add(b.n.id);
+  }
+  render();
+  while(!elements.has(selected)) choose(getCurrent().parent.id);
+  fit();
+  save();
+}
+function setMode(list){
+  if(inList===list) return;
+  inList=list;
+  document.body.classList.toggle("list",list);
+  $("outline").hidden=!list;
+  $("mapMode").classList.toggle("active",!list);
+  $("listMode").classList.toggle("active",list);
+  render();
+  if(list) focusSelection();
+  else fit();
+}
+function area(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const top=mobile()?54:26, bottom=mobile()?138:96;
+  return {w,h,top,bottom,cx:w/2,cy:(h+top-bottom)/2};
+}
+function transform(){
+  world.style.transform="translate("+tx+"px,"+ty+"px) scale("+scale+")";
+  canvas.style.backgroundPosition=tx+"px "+ty+"px";
+  $("zoomValue").textContent=Math.round(scale*100)+"%";
+  $("minus").disabled=scale<=.1;
+  $("plus").disabled=scale>=3;
+}
+function fitScale(){
+  const {w,h,top,bottom}=area();
+  const {left,right,top:y1,bottom:y2}=bounds;
+  const pad=mobile()?54:w<980?154:204;
+  const result=Math.max(.1,Math.min(1.24,(w-pad)/(right-left),(h-top-bottom-24)/(y2-y1)));
+  return result>=1 && result<1.04 ? 1 : result;
+}
+function fit(){
+  if(inList) return;
+  const {cx,cy}=area();
+  const {left,right,top:y1,bottom:y2}=bounds;
+  autoFit=true;
+  scale=fitScale();
+  tx=cx-(left+right)/2*scale;
+  ty=cy-(y1+y2)/2*scale;
+  transform();
+}
+function zoomTo(value,x=area().cx,y=area().cy){
+  if(inList) return;
+  autoFit=false;
+  const next=Math.min(3,Math.max(.1,value));
+  tx=x-(x-tx)*next/scale;
+  ty=y-(y-ty)*next/scale;
+  scale=next;
+  hideTip();
+  transform();
+}
+function focusSelection(includeKids=false,searching=false){
+  if(inList){
+    elements.get(selected)?.scrollIntoView({block:"center"});
+    return;
+  }
+  const b=boxes.find(b=>b.n.id===selected);
+  if(!b) return;
+  const {cx,cy,w,h,top,bottom}=area();
+  if(searching && scale<.85) scale=.95;
+  if(searching) autoFit=false;
+  if(includeKids && b.kids.length && scale<.65) scale=mobile() ? .94 : .76;
+  const kids=includeKids?b.kids:[];
+  const nodes=[b,...kids];
+  const left=Math.min(...nodes.map(v=>v.x-v.w/2))*scale+tx-34;
+  const right=Math.max(...nodes.map(v=>v.x+v.w/2))*scale+tx+34;
+  const high=Math.min(...nodes.map(v=>v.y-v.h/2))*scale+ty-12;
+  const low=Math.max(...nodes.map(v=>v.y+v.h/2))*scale+ty+18;
+  const safeLeft=high<210 ? (mobile()?28:64) : 0;
+  if(searching || right-left>w-safeLeft) tx=cx-b.x*scale;
+  else if(left<safeLeft) tx+=safeLeft-left;
+  else if(right>w) tx-=right-w;
+  if(searching || low-high>h-bottom-top) ty=cy-b.y*scale;
+  else if(high<top) ty+=top-high;
+  else if(low>h-bottom) ty-=low-h+bottom;
+  transform();
+}
+function hideTip(){clearTimeout(tipTimer);$("tip").hidden=true}
+let tipTimer;
+document.addEventListener("pointerover",e=>{
+  const target=e.target.closest("[data-tip]");
+  if(!target||e.pointerType==="touch"||e.buttons||target.contains(e.relatedTarget)) return;
+  hideTip();
+  tipTimer=setTimeout(()=>{
+    const r=target.getBoundingClientRect(),tip=$("tip");
+    if(!target.isConnected||$("dialog").open) return;
+    tip.textContent=target.dataset.tip;
+    tip.hidden=false;
+    tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left+(r.width-tip.offsetWidth)/2))+"px";
+    tip.style.top=(r.bottom+tip.offsetHeight+16<innerHeight?r.bottom+9:Math.max(6,r.top-tip.offsetHeight-9))+"px";
+  },target.classList.contains("node")?620:400);
+});
+document.addEventListener("pointerout",e=>{
+  const el=e.target.closest("[data-tip]");
+  if(el&&!el.contains(e.relatedTarget)) hideTip();
+});
+function setHand(enabled){
+  hand=enabled;
+  canvas.classList.toggle("hand",hand);
+  $("pointer").classList.toggle("active",!hand);
+  $("hand").classList.toggle("active",hand);
+  $("pointer").setAttribute("aria-pressed",!hand);
+  $("hand").setAttribute("aria-pressed",hand);
+}
+const points=new Map();
+let drag=null,skipClick=false;
+function resetGesture(){
+  if(!points.size){drag=null;canvas.classList.remove("panning");return}
+  const [a,b]=points.values();
+  const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
+  drag={x,y,tx,ty,scale,distance:b?Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)):0};
+}
+function locationInCanvas(e){
+  const rect=canvas.getBoundingClientRect();
+  return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+}
+canvas.addEventListener("pointerdown",e=>{
+  if(e.button!==0 && e.button!==1) return;
+  hideTip();
+  if(!points.size) skipClick=hand;
+  if(!hand&&e.pointerType==="mouse"&&e.button===0&&e.target.closest("button")) return;
+  points.set(e.pointerId,locationInCanvas(e));
+  if(!e.target.closest("button")||hand) canvas.setPointerCapture(e.pointerId);
+  if(points.size>1) skipClick=true;
+  resetGesture();
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!points.has(e.pointerId)||!drag) return;
+  points.set(e.pointerId,locationInCanvas(e));
+  const [a,b]=points.values();
+  const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
+  if(!skipClick&&Math.hypot(x-drag.x,y-drag.y)<4) return;
+  skipClick=true;
+  autoFit=false;
+  canvas.classList.add("panning");
+  if(b) scale=Math.min(3,Math.max(.1,drag.scale*Math.hypot(b.x-a.x,b.y-a.y)/drag.distance));
+  tx=x-(drag.x-drag.tx)*scale/drag.scale;
+  ty=y-(drag.y-drag.ty)*scale/drag.scale;
+  transform();
+});
+function endGesture(e){
+  if(points.delete(e.pointerId)) resetGesture();
+}
+window.addEventListener("pointerup",endGesture);
+window.addEventListener("pointercancel",endGesture);
+canvas.addEventListener("click",e=>{
+  if(skipClick&&e.detail){e.preventDefault();e.stopPropagation()}
+},true);
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const {x,y}=locationInCanvas(e);
+  zoomTo(scale*Math.exp(-Math.max(-200,Math.min(200,e.deltaY))*.0017),x,y);
+},{passive:false});
+function modal(title,message,options,action){
+  hideTip();
+  const fields=Boolean(options.fields);
+  $("heading").textContent=title;
+  $("info").textContent=message;
+  $("fields").hidden=!fields;
+  $("titleInput").disabled=!fields;
+  $("titleInput").value=options.value||"";
+  $("titleInput").setCustomValidity("");
+  $("titleLabel").textContent=options.rename?"导图名称":"节点名称";
+  $("noteField").hidden=!!options.rename;
+  $("noteInput").value=options.note||"";
+  $("helpContent").hidden=!options.help;
+  $("cancel").hidden=!!options.help;
+  $("confirm").textContent=options.button||"保存";
+  $("confirm").classList.toggle("danger",!!options.danger);
+  $("form").onsubmit=e=>{
+    e.preventDefault();
+    const name=$("titleInput").value.trim();
+    if(fields&&!name){
+      $("titleInput").setCustomValidity("请填写名称");
+      $("titleInput").reportValidity();
+      return;
+    }
+    $("dialog").close();
+    if(action) action(name,$("noteInput").value.trim());
+  };
+  $("dialog").showModal();
+  if(fields){$("titleInput").focus();$("titleInput").select()}
+  else (options.danger?$("cancel"):$("confirm")).focus();
+}
+$("titleInput").oninput=()=>$("titleInput").setCustomValidity("");
+$("cancel").onclick=$("closeModal").onclick=()=>$("dialog").close();
+function editNode(type,id=selected){
+  choose(id);
+  const {n,parent,depth}=getCurrent();
+  const editing=type==="edit";
+  const target=type==="peer"?parent:n;
+  if(!target) return;
+  if(!editing && (index.size>=2000 || depth+(type==="child"?1:0)>40)){toast("已达节点或层级上限，请先整理分支");return}
+  const label=editing?"编辑节点":type==="child"?"添加子节点":"添加同级节点";
+  const info=editing?(parent?"所属节点 · "+parent.title:"中心主题"):"添加到「"+target.title+"」下";
+  modal(label,info,{fields:true,value:editing?n.title:"",note:editing?n.note:"",button:editing?"保存":"添加"},(title,note)=>{
+    if(editing&&title===n.title&&note===n.note) return;
+    mark();
+    if(editing) Object.assign(n,{title,note});
+    else{
+      const pos=type==="peer"?target.children.indexOf(n)+1:target.children.length;
+      selected=newId();
+      target.children.splice(pos,0,{id:selected,title,note,children:[]});
+      folded.delete(target.id);
+    }
+    finish();
+    toast(editing?"节点已更新":"已添加节点");
+  });
+}
+function newId(){
+  return "n"+Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(36)).join("");
+}
+function removeNode(){
+  const {n,parent}=getCurrent();
+  if(!parent) return;
+  const ids=[];
+  function collect(node){ids.push(node.id);node.children.forEach(collect)}
+  collect(n);
+  modal("删除节点","将删除「"+n.title+"」"+(ids.length>1?"及其 "+(ids.length-1)+" 个下级节点":"")+"。可用撤销恢复。",{button:"确认删除",danger:true},()=>{
+    mark();
+    parent.children.splice(parent.children.indexOf(n),1);
+    ids.forEach(id=>folded.delete(id));
+    selected=parent.id;
+    finish();
+  });
+}
+function showHelp(){
+  const content=$("helpContent");
+  content.replaceChildren();
+  for(const [name,key] of [["添加子节点 / 同级节点","Tab / Enter"],["编辑 / 删除所选节点","F2 / Delete"],["搜索标题与备注","Ctrl + F"],["撤销 / 重做","Ctrl + Z / Y"],["移动 / 选择工具","H / V"],["适应画布","0"]]){
+    const row=element("div","row",name);
+    row.append(element("kbd","",key));
+    content.append(row);
+  }
+  modal("使用帮助","点选节点后使用下方工具栏。双击节点可编辑，点击数字展开分支，选中后按空格可折叠。拖动空白处平移，滚轮或双指缩放。大纲视图可以阅读工作说明。\n\n修改保存在此浏览器。换设备时请导出可编辑网页或 JSON 备份。",{button:"知道了",help:true});
+}
+function showHit(offset=0){
+  if(!matches.length) return;
+  hit=(hit+offset+matches.length)%matches.length;
+  selected=matches[hit];
+  reveal(selected);
+  render();
+  focusSelection(false,true);
+  $("resultCount").textContent=hit+1+" / "+matches.length;
+}
+function find(){
+  const q=$("query").value.trim().toLowerCase();
+  matches=[];
+  hit=0;
+  if(q) for(const {n} of index.values()){
+    if((n.title+"\n"+n.note).toLowerCase().includes(q)) matches.push(n.id);
+  }
+  $("prev").disabled=$("next").disabled=!matches.length;
+  if(matches.length) showHit();
+  else{
+    $("resultCount").textContent=q?"无结果":"";
+    render();
+  }
+}
+function openFind(){
+  $("finder").hidden=false;
+  $("query").focus();
+  $("query").select();
+}
+function closeFind(){
+  $("finder").hidden=true;
+  $("query").value="";
+  $("resultCount").textContent="";
+  matches=[];
+  for(const el of elements.values()) el.classList.remove("matched");
+}
+function download(blob,ext){
+  const a=document.createElement("a");
+  a.download=(doc.name.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").slice(0,80)||"导图")+"."+ext;
+  const url=URL.createObjectURL(blob);
+  a.href=url;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function exportPage(){
+  // Build a clean document so the copy has its own map and local save slot.
+  const copy=document.documentElement.cloneNode(true);
+  const find=id=>copy.querySelector("#"+id);
+  find("world").replaceChildren(find("links"));
+  find("links").replaceChildren();
+  for(const id of ["tree","status","docTitle","helpContent","tip","toast","info","resultCount"]) find(id).replaceChildren();
+  copy.querySelectorAll("[data-icon] > svg").forEach(svg=>svg.remove());
+  for(const id of ["tip","toast","outline","finder","menu"]) find(id).hidden=true;
+  find("canvas").className="";
+  find("mapMode").classList.add("active");
+  find("listMode").classList.remove("active");
+  copy.querySelector("body").className="";
+  find("seed").dataset.key=newId();
+  find("seed").textContent=snapshot().replace(/</g,"\\u003c");
+  download(new Blob(["<!doctype html>\n",copy.outerHTML],{type:"text/html;charset=utf-8"}),"html");
+}
+function exportImage(){
+  layout();
+  const {left,right,top,bottom}=bounds;
+  const width=right-left+110,height=bottom-top+110;
+  const ratio=Math.min(2.5,12000/width,12000/height,Math.sqrt(32000000/(width*height)));
+  const image=document.createElement("canvas");
+  image.width=Math.ceil(width*ratio);
+  image.height=Math.ceil(height*ratio);
+  const c=image.getContext("2d");
+  c.scale(ratio,ratio);
+  c.fillStyle="#fafbfd";
+  c.fillRect(0,0,width,height);
+  c.translate(55-left,55-top);
+  c.lineCap="round";
+  c.lineJoin="round";
+  for(const link of connections){
+    c.strokeStyle=link.color;
+    c.lineWidth=link.width;
+    c.stroke(new Path2D(link.path));
+  }
+  for(const b of boxes){
+    const {x,y,w,h,depth,color,symbol,lines}=b;
+    const [,soft,dark,edge]=palette[color];
+    const ink=depth===0?"white":depth===1?dark:"#293343";
+    if(depth<2){
+      c.beginPath();
+      c.roundRect(x-w/2,y-h/2,w,h,depth?15:19);
+      c.fillStyle=depth?soft:"#173f38";
+      c.fill();
+      if(depth){c.strokeStyle=edge;c.lineWidth=1;c.stroke()}
+    }
+    c.font=nodeFont(depth);
+    c.fillStyle=ink;
+    c.textAlign="center";
+    c.textBaseline="middle";
+    const lineHeight=[32,24,21,20][Math.min(depth,3)];
+    const indent=depth===0?41:depth===1?31:0;
+    lines.forEach((line,i)=>c.fillText(line,x+indent/2,y+(i-(lines.length-1)/2)*lineHeight+1));
+    if(symbol){
+      const size=depth?22:29;
+      const tw=Math.max(...lines.map(line=>c.measureText(line).width));
+      c.save();
+      c.translate(x-(tw+indent)/2,y-size/2);
+      c.scale(size/24,size/24);
+      c.strokeStyle=depth?dark:"#bef1c8";
+      c.lineWidth=1.8;
+      c.stroke(new Path2D(icons[symbol]));
+      c.restore();
+    }
+  }
+  image.toBlob(blob=>blob?download(blob,"png"):toast("图片过大，请收起部分分支再试"));
+}
+function replaceMap(data){
+  mark();
+  doc=data;
+  folded=new Set(data.folded||data.root.children.flatMap(b=>b.children.map(n=>n.id)));
+  selected=doc.root.id;
+  finish(true);
+  if(inList) $("outline").scrollTop=0;
+}
+$("file").onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value="";
+  if(!file) return;
+  try{
+    if(file.size>32000000) throw Error();
+    const data=validate(JSON.parse(await file.text()));
+    modal("导入备份","使用「"+data.name+"」替换当前导图。导入后可撤销。",{button:"导入"},()=>replaceMap(data));
+  }catch{toast("未能读取备份，请选择本工具导出的有效 JSON 文件")}
+};
+function toggleMenu(visible){
+  $("menu").hidden=!visible;
+  $("export").setAttribute("aria-expanded",visible);
+}
+document.addEventListener("pointerdown",e=>{
+  hideTip();
+  if(!e.target.closest("#menu,#export")) toggleMenu(false);
+});
+$("menu").addEventListener("click",()=>toggleMenu(false));
+$("docTitle").onclick=()=>modal("重命名导图","",{fields:true,rename:true,value:doc.name},name=>{
+  if(name!==doc.name){mark();doc.name=name;buttons();save()}
+});
+$("export").onclick=()=>toggleMenu($("menu").hidden);
+$("saveImage").onclick=exportImage;
+$("savePage").onclick=exportPage;
+$("saveData").onclick=()=>download(new Blob([snapshot()],{type:"application/json"}),"json");
+$("loadData").onclick=$("import").onclick=()=>$("file").click();
+$("reset").onclick=()=>modal("恢复初始内容","当前内容会替换为此网页自带的导图。可用撤销恢复编辑记录。",{button:"恢复",danger:true},()=>replaceMap(validate(original)));
+$("addChild").onclick=()=>editNode("child");
+$("addPeer").onclick=()=>editNode("peer");
+$("edit").onclick=()=>editNode("edit");
+$("remove").onclick=removeNode;
+$("undo").onclick=()=>historyStep(past,future);
+$("redo").onclick=()=>historyStep(future,past);
+$("pointer").onclick=()=>setHand(false);
+$("hand").onclick=()=>setHand(true);
+$("mapMode").onclick=()=>setMode(false);
+$("listMode").onclick=()=>setMode(true);
+$("plus").onclick=()=>zoomTo(scale*1.18);
+$("minus").onclick=()=>zoomTo(scale/1.18);
+$("zoomValue").onclick=()=>zoomTo(1);
+$("fit").onclick=fit;
+$("expand").onclick=()=>changeDepth(true);
+$("collapse").onclick=()=>changeDepth(false);
+$("search").onclick=openFind;
+$("query").oninput=find;
+$("prev").onclick=()=>showHit(-1);
+$("next").onclick=()=>showHit(1);
+$("closeSearch").onclick=closeFind;
+$("help").onclick=showHelp;
+document.addEventListener("keydown",e=>{
+  if($("dialog").open||e.isComposing||e.altKey) return;
+  const k=e.key.toLowerCase();
+  if(k==="escape"){
+    closeFind();toggleMenu(false);setHand(false);$("query").blur();return;
+  }
+  if(e.ctrlKey||e.metaKey){
+    if(k==="f"){e.preventDefault();openFind();return}
+    if(e.target.tagName==="INPUT") return;
+    if(k==="z"||k==="y"){
+      e.preventDefault();
+      (k==="y"||e.shiftKey?$("redo"):$("undo")).click();
+    }
+    return;
+  }
+  if(e.target.tagName==="INPUT"){
+    if(k==="enter"){e.preventDefault();showHit(e.shiftKey?-1:1)}
+    return;
+  }
+  if(k==="tab"&&!e.shiftKey && (e.target===document.body||e.target===canvas||e.target.closest(".node,.treeRow,#actions"))){
+    e.preventDefault();editNode("child");return;
+  }
+  if(k==="enter"&&(e.target===document.body||e.target===canvas||e.target.closest(".node"))){
+    e.preventDefault();editNode(selected===doc.root.id?"child":"peer");return;
+  }
+  if(k===" "&&(e.target===document.body||e.target===canvas||e.target.closest(".node"))){
+    e.preventDefault();
+    if(!e.repeat) toggleNode(selected);
+    return;
+  }
+  if(k==="f2"){e.preventDefault();editNode("edit")}
+  if(k==="delete") removeNode();
+  if(k==="0") fit();
+  if(k==="v"||k==="h") setHand(k==="h");
+});
+window.addEventListener("blur",()=>{points.clear();resetGesture()});
+let resizeTimer;
+window.addEventListener("resize",()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    if(inList||$("dialog").open||document.activeElement===$("query")) return;
+    render();fit();
+  },100);
+});
+rebuild();
+status();
+setHand(false);
+render();
+fit();
+if(storageBlocked) toast("无法读取本地存储，请用导出功能保留修改。");
+</script>
+</body>
+</html>
