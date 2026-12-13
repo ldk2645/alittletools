@@ -1,7 +1,18 @@
 # Excel 审单工作台
-Windows 本地审单工具。[下载 Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2)。EXE 内置 Node.js，无需另装。
 
-双击 Windows x64 测试 EXE 会打开管理窗口和本机网页。关闭管理窗口即可停止服务。源码运行需要 Node.js 20 或更新版本，在本工具目录运行：
+## Journal Workspace 0.3.0
+
+双击 Windows x64 EXE 只打开一个业务窗口。再次启动可唤回已打开的窗口。点击状态栏「在浏览器打开」会最小化业务窗口，关闭业务窗口会停止本机服务。EXE 内含 Node.js，内置页面需要 Microsoft Edge WebView2 Runtime。
+
+如已有 EXE 同目录的「审单工作台数据」文件夹，程序会继续使用它。否则优先使用本机 AppData，无法写入时会查找上一级已有的便携配置（适用于 Journal Workspace V2 目录），或在 EXE 旁创建「审单工作台数据」。请保留数据文件夹。
+
+默认打开树视图；顶部可切换三栏视图。视图共享当前筛选、备注和选择。缩放沿用原选择器。
+
+在「显示设置」选择主题、行密度和缩放。窗口正常位置与最大化状态分别保存。Windows 构建页提供独立下载，选择成功运行中的 order-review-tool-win-x64 工件。[Windows 构建](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [迁移与回退](../../docs/ui-modernization/MIGRATION.md) · [测试报告](../../docs/ui-modernization/TEST_REPORT.md)
+
+Windows 本地审单工具。[旧版 Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2)。EXE 内置 Node.js，无需另装。
+
+源码运行需要 Node.js 20 或更新版本，在本工具目录运行：
 
 ```sh
 npm ci
@@ -24,7 +35,7 @@ npm start
 [需求与口径](docs/REQUIREMENTS.md) · [测试记录](docs/TEST_REPORT.md) · [Dot 接手说明](docs/DOT_HANDOFF.md)
 
 ## 显示与编码汇集
-顶部「显示大小」默认自适应，可切换 100%、125%、150% 或 175%。管理窗口可拖动边框调整，也可最大化。
+顶部「显示大小」默认自适应，可切换 100%、125%、150% 或 175%。业务窗口可拖动边框调整，也可最大化。
 
 在要处理的节点栏点「编码汇集」，按编码或商品名称勾选一项或多项，再点「应用汇集」。结果显示在该节点下方。商品行的「加入汇集」把这个编码加入它的直属节点，「复制编码」保留前导零。
 

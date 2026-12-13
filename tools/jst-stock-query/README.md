@@ -1,18 +1,24 @@
 # 聚水潭分仓库存查询
 
+## Journal Workspace 1.1.0
+
+双击 Windows x64 EXE 打开原有聚水潭 WebView2。外部浏览器需要单独安装随包提供的油猴脚本。 内置窗口需要 Microsoft Edge WebView2 Runtime。库存页右侧面板可折叠和调宽。输入多个编码后以 Ctrl+Enter 查询，结果可复制为 TSV。在外部浏览器使用独立的 stock-query.user.js，登录状态取自该浏览器。
+
+在「显示设置」选择主题、行密度和缩放。聚水潭在查询面板内提供这些选项。窗口正常位置与最大化状态分别保存。Windows 构建页提供独立下载，选择成功运行中的 jst-stock-query-win-x64 工件。[Windows 构建](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [迁移与回退](../../docs/ui-modernization/MIGRATION.md) · [测试报告](../../docs/ui-modernization/TEST_REPORT.md)
+
 批量查询聚水潭「商品库存（分仓）」，按输入顺序显示商品编码、仓储方和可用数。可用数为 0 的仓储记录不显示，负数保留。结果沿用聚水潭页面的可用数口径与当前账号的仓储权限。
 
-[下载 Windows EXE 和篡改猴脚本](https://github.com/ldk2645/alittletools/releases/tag/jst-stock-query-v1.0.0)
+[旧版 Windows EXE 和篡改猴脚本](https://github.com/ldk2645/alittletools/releases/tag/jst-stock-query-v1.0.0)
 
 ## Windows EXE
 
-1. 在带有 Microsoft Edge WebView2 运行时的 64 位 Windows 上双击 `JstStockQuery-v1.0.0.exe`。
+1. 在带有 Microsoft Edge WebView2 运行时的 64 位 Windows 上双击 `JstStockQuery-v1.1.0.exe`。
 2. EXE 会在相邻目录及桌面的 `NL` 文件夹查找礼赠登记工作台，也可以点「选择礼赠工作台目录」手动定位。工具优先复用浏览器已保存的会话及礼赠工作台快照，必要时填入当前 Windows 用户可解密的聚水潭账号。首次登录如需确认协议、填写验证码或完成二次验证，请在聚水潭页面处理。
 3. 登录后打开「库存 → 商品库存（分仓）」。如果左侧显示公司名或单个仓储方，点击左侧仓储选择器，在右栏的「搜索仓储」中输入 `所有仓储` 并选择对应项目。EXE 会在库存页打开查询面板。
 
 ## 篡改猴
 
-1. 在已经安装篡改猴的浏览器中打开 Release 里的 `stock-query.user.js` 并安装，也可将文件拖入篡改猴管理页或复制到新建脚本中保存。
+1. 在已经安装篡改猴的浏览器中打开构建产物中的 `stock-query.user.js` 并安装，也可将文件拖入篡改猴管理页或复制到新建脚本中保存。
 2. 使用原浏览器会话登录聚水潭并打开「库存 → 商品库存（分仓）」。安装后已经打开的页面需要刷新一次，在页面右下角点「库存查询」。
 
 ## 查询

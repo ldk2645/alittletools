@@ -1,0 +1,43 @@
+name: Journal Windows workbenches
+on:
+  push:
+    paths: ['tools/**', 'shared-ui/**', '.github/workflows/journal-windows.yml']
+  pull_request:
+    paths: ['tools/**', 'shared-ui/**', '.github/workflows/journal-windows.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [excel-pivot-workbench, order-review-tool, taobao-performance, jst-stock-query]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node shared-ui/sync.mjs --check
+      - if: matrix.tool != 'jst-stock-query'
+        working-directory: tools/${{ matrix.tool }}
+        run: |
+          npm ci
+          npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build:exe
+      - if: matrix.tool == 'jst-stock-query'
+        working-directory: tools/jst-stock-query
+        run: |
+          node --test stock-query.test.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.tool }}-win-x64
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            tools/${{ matrix.tool }}/.runtime/*.exe
+            tools/${{ matrix.tool }}/dist/*.exe
+            tools/${{ matrix.tool }}/dist/*.user.js

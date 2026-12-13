@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         聚水潭库存查询
 // @namespace    https://github.com/ldk2645/alittletools
-// @version      1.0.0
+// @version      1.1.0
 // @description  批量查询商品库存（分仓），显示可用数与仓储方
 // @match        https://src.erp321.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
 // @match        https://dailisrc.jushuitan.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
@@ -248,7 +248,12 @@
     return { rows, errors };
   }
 
-  const uiStyle = `
+  const uiStyle = `/* journal:start */:host{--jw-primary:#217346;--jw-hover:#185c37;--jw-accent:#107c41;--jw-selected:#e7f2ea;--jw-bg:#f5f7f6;--jw-surface:#fff;--jw-text:#172e3d;--jw-muted:#536678;--jw-border:#dce6e1;--jw-danger:#b42318;--jw-warning:#965900;--jw-row:40px}
+[data-jw-density=compact]{--jw-row:32px}
+[data-jw-density=comfortable]{--jw-row:48px}
+[data-jw-dark=true]{color-scheme:dark;--jw-bg:#141e1a;--jw-surface:#213129;--jw-text:#eef5ef;--jw-muted:#bfcec4;--jw-border:#4a6153;--jw-selected:#274e37;--jw-danger:#ffada7;--jw-warning:#ffce86}
+/* journal:end */
+
     :host { all: initial; color: #172e2a; font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif; }
     * { box-sizing: border-box; }
     button, textarea { font: inherit; }
@@ -288,7 +293,7 @@
     const host = document.createElement('div');
     host.id = 'littletools-jst-stock';
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${uiStyle}</style>
+    root.innerHTML = `<style>${uiStyle}\n.panel{resize:both;top:12px;bottom:auto;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);background:var(--jw-surface);border-radius:12px;box-shadow:0 3px 14px #20362b20}.actions{flex-wrap:wrap}small{color:var(--jw-muted)}:host([data-dark=true]) :is(.panel,textarea,button,header,th,td,select){background:#213129;color:#eef5ef;border-color:#4a6153}:host([data-dark=true]) :is(h1,p,label,summary,small){color:#eef5ef}.panel details{margin:8px 0}.panel details label{display:inline-flex;gap:4px;margin:4px}</style>
       <button class="launcher" type="button" aria-expanded="false" aria-controls="jst-stock-panel">库存查询</button>
       <section class="panel" id="jst-stock-panel" aria-labelledby="jst-stock-title" hidden>
         <header><h1 id="jst-stock-title">聚水潭分仓库存</h1><button class="close" type="button">收起</button></header>
@@ -300,14 +305,29 @@
         <p class="status" role="status" aria-live="polite"></p>
         <table hidden><thead><tr><th scope="col">商品编码</th><th scope="col">仓储方</th><th scope="col">可用数</th></tr></thead><tbody></tbody></table>
       </section>`;
+    const settings=document.createElement('details'),summary=document.createElement('summary');summary.textContent='显示设置';settings.append(summary);
+    const scheme=matchMedia('(prefers-color-scheme:dark)'),key='journal.stock.ui.v1';
+    const choices={theme:['浅色','深色','跟随系统'],density:['标准','紧凑','宽松'],zoom:['自适应','100%','125%','150%','175%']};
+    let preferences={};try{preferences=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+    const apply=()=>{host.dataset.dark=String(preferences.theme==='深色'||preferences.theme==='跟随系统'&&scheme.matches);panel.style.fontSize=({宽松:'16px',紧凑:'13px'})[preferences.density]||'14px';panel.style.zoom=choices.zoom.includes(preferences.zoom)&&preferences.zoom.endsWith('%')?parseInt(preferences.zoom,10)/100:1;};
+    for(const [k,list] of Object.entries(choices)){const label=document.createElement('label'),select=document.createElement('select');label.textContent={theme:'主题',density:'密度',zoom:'缩放'}[k];for(const v of list)select.add(new Option(v,v));if(list.includes(preferences[k]))select.value=preferences[k];select.onchange=()=>{preferences[k]=select.value;apply();try{localStorage.setItem(key,JSON.stringify(preferences))}catch{}};label.append(select);settings.append(label)}
+    root.querySelector('header').after(settings);
+    const counter=document.createElement('small'), copy=document.createElement('button');
+    counter.textContent='已识别 0 个编码';copy.type='button';copy.textContent='复制当前结果 TSV';copy.hidden=true;
+    root.querySelector('textarea').after(counter);root.querySelector('.actions').append(copy);
     const launcher = root.querySelector('.launcher');
     const panel = root.querySelector('.panel');
+    apply();scheme.addEventListener('change',apply);
     const form = root.querySelector('form');
     const input = root.querySelector('textarea');
     const submit = root.querySelector('.query');
     const status = root.querySelector('.status');
     const table = root.querySelector('table');
     const body = root.querySelector('tbody');
+    let exportRows=[];
+    input.addEventListener('input',()=>{const raw=input.value.split(/[\s,，;；、]+/u).filter(Boolean);counter.textContent='已识别 '+parseCodes(input.value).length+' 个编码，重复 '+(raw.length-parseCodes(input.value).length)+' 个';});
+    root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();open(false)}else if(e.ctrlKey&&e.key==='f'){e.preventDefault();open(true)}});
+    copy.onclick=async()=>{try{const field=x=>{if(typeof x==='number')return String(x);const v=/^\s*[=+@-]/.test(x)?"'"+x:String(x);return /[\t\r\n"]/.test(v)?'"'+v.replaceAll('"','""')+'"':v;};await navigator.clipboard.writeText(exportRows.map(row=>row.map(field).join('\t')).join('\r\n'));setStatus('已复制当前结果。')}catch{setStatus('剪贴板不可用，请选择表格文字复制。',true)}};
     function open(show) {
       panel.hidden = !show;
       launcher.hidden = show;
@@ -325,7 +345,7 @@
     }
     function render(groups, errors) {
       const output = document.createDocumentFragment();
-      let visible = 0;
+      let visible = 0;exportRows=[['商品编码','仓储方','可用数','状态']];
       for (const { code, rows, matched } of groups) {
         for (const record of rows.length ? rows : [null]) {
           const row = document.createElement('tr');
@@ -342,17 +362,18 @@
             note.className = 'note';
             note.textContent = errors.get(code) || (matched ? '各仓储方的可用数均为 0' : '未查到商品库存记录');
           }
+          exportRows.push([code,record?.warehouse??'',record?.available??'',record?'非零':row.lastChild.textContent]);
           output.append(row);
         }
       }
       body.replaceChildren(output);
-      table.hidden = false;
+      table.hidden = false;copy.hidden=false;
       setStatus(`${groups.length} 个商品编码，${visible} 条非零库存${errors.size ? `，${errors.size} 个查询失败` : ''}。`, errors.size > 0);
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (submit.disabled) return;
-      table.hidden = true;
+      table.hidden = true;copy.hidden=true;
       const codes = parseCodes(input.value);
       if (!codes.length) return setStatus('请输入商品编码。', true);
       submit.disabled = true;

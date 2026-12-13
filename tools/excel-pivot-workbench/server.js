@@ -44,7 +44,7 @@ async function createDataset(inputs) {
 }
 function selected(body) { return selectRows(getDataset(body.datasetId), body.selections); }
 
-app.get('/api/health', (req, res) => res.json({ app: 'journal-pivot-workbench', version: '1.3.0', pid: process.pid, instanceId: process.env.JOURNAL_INSTANCE_ID || '' }));
+app.get('/api/health', (req, res) => res.json({ app: 'journal-pivot-workbench', version: '1.4.0', pid: process.pid, instanceId: process.env.JOURNAL_INSTANCE_ID || '' }));
 app.post('/api/upload', upload.array('files', 8), async (req, res) => {
   const inputs = (req.files || []).map(f => {
     const decoded = Buffer.from(f.originalname, 'latin1').toString('utf8');
@@ -109,7 +109,7 @@ app.use((err, req, res, next) => {
 export async function startServer(startPort = Number(process.env.PORT) || 4177, saveRuntime = true) {
   for (let port = startPort; port < startPort + 20; port++) {
     try {
-      const server = await new Promise((resolve, reject) => { const s = app.listen(port, '127.0.0.1', () => resolve(s)); s.once('error', reject); });
+      const server = await new Promise((resolve, reject) => { const s = app.listen(port, '127.0.0.1', err => err ? reject(err) : resolve(s)); s.once('error', reject); });
       const actualPort = server.address().port;
       const runtime = { pid: process.pid, port: actualPort, url: `http://127.0.0.1:${actualPort}`, root };
       if (saveRuntime) { await mkdir(path.join(root, '.runtime'), { recursive: true }); await writeFile(path.join(root, '.runtime/server.json'), JSON.stringify(runtime)); }

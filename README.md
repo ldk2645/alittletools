@@ -1,6 +1,8 @@
 # 小工具集合
 
-| 工具 | 用途 | 下载 |
+Journal Workspace 新版含四个独立 Windows x64 工作台。下载时打开成功的构建，按工具名选择 Artifacts 中的压缩包。 [Windows 构建与下载](https://github.com/ldk2645/alittletools/actions/workflows/journal-windows.yml) · [界面与兼容性验收](docs/ui-modernization/TEST_REPORT.md) · [24 项需求对照](docs/ui-modernization/REQUIREMENTS_TRACEABILITY.md)
+
+| 工具 | 用途 | 既有发布版本 |
 | --- | --- | --- |
 | [Excel 透视工作台](tools/excel-pivot-workbench/) | 批量导入 Excel、按文件透视、筛选记忆和登记 | [Windows x64 v1.3.0](https://github.com/ldk2645/alittletools/releases/tag/v1.3.0) |
 | [Excel 审单工作台](tools/order-review-tool/) | 国补订单筛选、动态分组、备注匹配与复制 | [Windows x64 v0.2.2](https://github.com/ldk2645/alittletools/releases/tag/order-review-tool-v0.2.2) |

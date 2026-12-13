@@ -123,9 +123,18 @@ internal sealed class StockWindow : Form
         Font = new Font("Microsoft YaHei UI", 9F);
         ClientSize = new Size(1180, 800);
         MinimumSize = new Size(650, 480);
-        StartPosition = FormStartPosition.CenterScreen;
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 39, WrapContents = false, Padding = new Padding(7, 3, 0, 0), BackColor = Color.FromArgb(234, 243, 238) };
-        bar.Controls.AddRange(new Control[] { home, select, status });
+        JournalWindowState.Attach(this,Program.DataDirectory,Screen.PrimaryScreen);
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        AutoScaleMode=AutoScaleMode.Dpi;
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = new Padding(7, 3, 0, 0), BackColor = Color.FromArgb(234, 243, 238) };
+        var fallback=new Button {Text="浏览器脚本模式",AutoSize=true};
+        fallback.Click+=(s,e)=>{
+            if(MessageBox.Show(this,"外部浏览器需安装本工具的油猴脚本并使用自己的登录会话。打开聚水潭？","浏览器模式",MessageBoxButtons.YesNo)==DialogResult.Yes)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ErpEntry){UseShellExecute=true});
+        };
+        var retry=new Button {Text="重试初始化",AutoSize=true};
+        retry.Click+=(s,e)=>{if(view.CoreWebView2==null)Initialize(s,e);else view.CoreWebView2.Reload();};
+        bar.Controls.AddRange(new Control[] { home, select, retry, fallback, status });
         Controls.Add(view);
         Controls.Add(bar);
         status.Text = "正在启动浏览器…";

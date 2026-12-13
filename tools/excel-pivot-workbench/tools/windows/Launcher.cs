@@ -15,8 +15,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Excel 透视工作台")]
 [assembly: AssemblyProduct("Excel 透视工作台")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.1")]
+[assembly: AssemblyFileVersion("1.4.0.1")]
 
 internal static class Program {
     internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
@@ -26,22 +26,35 @@ internal static class Program {
     internal static void Open(string value) { Process.Start(new ProcessStartInfo(value) { UseShellExecute = true }); }
     [STAThread]
     private static int Main(string[] args) {
+        try {
+            return Run(args);
+        } catch (Exception ex) {
+            if (Array.IndexOf(args, "--smoke-test") < 0 && Array.IndexOf(args, "--native-result") < 0)
+                MessageBox.Show(ex.Message, "Excel 透视工作台启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args) {
         bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;
         bool noBrowser = Array.IndexOf(args, "--no-browser") >= 0;
         bool windowTest = Array.IndexOf(args, "--window-test") >= 0;
-        string dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JournalPivotWorkbench");
+        string dataRoot = null;
         int port = 4177;
         for (int i = 0; i + 1 < args.Length; i++) {
             if (args[i] == "--data-dir") dataRoot = Path.GetFullPath(args[++i]);
             else if (args[i] == "--port") port = int.Parse(args[++i]);
         }
-        Directory.CreateDirectory(dataRoot);
-        File.AppendAllText(Path.Combine(dataRoot, "launcher-stage.log"), DateTime.Now.ToString("s") + " main entered\r\n", Encoding.UTF8);
+        dataRoot = WorkspaceData.Select(dataRoot, "JournalPivotWorkbench", "透视工作台数据", "filter-preferences.json");
+        string instanceKey = "Local\\JournalPivotWorkbench-" + HashText(dataRoot.ToUpperInvariant()).Substring(0, 20);
         bool first;
-        using (var mutex = new Mutex(true, "Local\\JournalPivotWorkbench-" + HashText(dataRoot.ToUpperInvariant()).Substring(0, 20), out first)) {
+        using (var mutex = new Mutex(true, instanceKey, out first)) {
             if (!first) {
-                if (!smoke) { try { var state = Parse(File.ReadAllText(Path.Combine(dataRoot, "instance.json"))); if ((string)state["buildId"] != BuildInfo.Id) MessageBox.Show("旧版工作台仍在运行，请先导出需要保存的结果并关闭旧版管理窗口，再打开此版本。", "切换工作台版本"); else Open((string)state["url"]); } catch { MessageBox.Show("工作台已在运行，请使用已打开的管理窗口。", "Excel 透视工作台"); } }
-                return smoke ? 2 : 0;
+                if (smoke) return 2;
+                if (!BusinessWindow.ActivateExisting(instanceKey)) {
+                    MessageBox.Show("工作台已在运行，请检查已打开的窗口。", "Excel 透视工作台");
+                }
+                return 0;
             }
             var bundle = new Bundle(dataRoot, port);
             try {
@@ -51,24 +64,29 @@ internal static class Program {
                     evidence["passed"] = true;
                     File.WriteAllText(Path.Combine(dataRoot, "smoke-result.json"), Serialize(evidence), Encoding.UTF8);
                 } else {
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    if (!windowTest && !noBrowser) {
+                        BusinessWindow.Run("Excel 透视工作台", dataRoot, instanceKey, cancel => {
+                            bundle.Start(cancel);
+                            return bundle.Url;
+                        });
+                        return 0;
+                    }
                     if (windowTest) {
                         Task.Delay(30000).ContinueWith(task => {
                             File.WriteAllText(Path.Combine(dataRoot, "window-test.json"), Serialize(new { passed = false, error = "Window startup timed out" }), Encoding.UTF8);
                             bundle.Stop(); Environment.Exit(1);
                         });
                     }
-                    File.AppendAllText(Path.Combine(dataRoot, "launcher-stage.log"), "initializing windows forms\r\n", Encoding.UTF8);
-                    Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-                    var form = new ManagerForm(bundle, !noBrowser && !windowTest, windowTest);
-                    File.AppendAllText(Path.Combine(dataRoot, "launcher-stage.log"), "manager created\r\n", Encoding.UTF8);
-                    Application.Run(form);
+                    using (var form = new ManagerForm(bundle, windowTest)) Application.Run(form);
                     if (windowTest && (!File.Exists(Path.Combine(dataRoot, "window-test.json")) || !(bool)Parse(File.ReadAllText(Path.Combine(dataRoot, "window-test.json")))["passed"])) throw new Exception("管理窗口启动验证失败。");
                 }
                 return 0;
             } catch (Exception ex) {
-                File.WriteAllText(Path.Combine(dataRoot, "launcher-error.log"), ex.ToString(), Encoding.UTF8);
+                WorkspaceData.Log(Path.Combine(dataRoot, "launcher-error.log"), ex.ToString());
                 if (smoke) File.WriteAllText(Path.Combine(dataRoot, "smoke-result.json"), Serialize(new { passed = false, error = ex.Message }), Encoding.UTF8);
-                else MessageBox.Show(ex.Message + "\n\n日志位置：" + dataRoot, "工作台启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                else throw;
                 return 1;
             } finally { bundle.Stop(); mutex.ReleaseMutex(); }
         }
@@ -88,10 +106,10 @@ internal sealed class Bundle {
     private string appRoot;
     internal Bundle(string dataRoot, int port) { DataRoot = dataRoot; this.port = port; Logs = Path.Combine(DataRoot, "logs"); Directory.CreateDirectory(Logs); }
     internal bool Running { get { lock (gate) { try { return child != null && !child.HasExited; } catch { return false; } } } }
-    private void Log(string filename, string value) { if (value == null) return; lock (logGate) File.AppendAllText(Path.Combine(Logs, filename), value + Environment.NewLine, Encoding.UTF8); }
+    private void Log(string filename, string value) { if (value == null) return; lock (logGate) WorkspaceData.Log(Path.Combine(Logs, filename), value); }
     private void Extract(CancellationToken cancel) {
         string cache = Path.Combine(DataRoot, "releases"); Directory.CreateDirectory(cache);
-        string release = Path.Combine(cache, "1.3.0-" + BuildInfo.Id);
+        string release = Path.Combine(cache, "1.4.0-" + BuildInfo.Id);
         appRoot = Path.Combine(release, "app");
         if (File.Exists(Path.Combine(release, ".ready")) && File.Exists(Path.Combine(release, "node.exe"))) return;
         string staging = Path.Combine(cache, ".extract-" + Guid.NewGuid().ToString("N"));
@@ -206,7 +224,7 @@ internal sealed class Bundle {
         byte[] exported = Http(Url + "/api/export-files", body);
         if (exported.Length < 1000 || exported[0] != 80 || exported[1] != 75) throw new Exception("导出文件无效。");
         File.WriteAllBytes(Path.Combine(DataRoot, "exe-smoke-export.xlsx"), exported);
-        return new Dictionary<string, object> { { "version", "1.3.0" }, { "buildId", BuildInfo.Id }, { "url", Url }, { "files", cards.Count }, { "records", records }, { "groups", groups }, { "total", total }, { "nodePid", child.Id }, { "page", "passed" }, { "separateFilePivots", "passed" }, { "registrationExport", "passed" } };
+        return new Dictionary<string, object> { { "version", "1.4.0" }, { "buildId", BuildInfo.Id }, { "url", Url }, { "files", cards.Count }, { "records", records }, { "groups", groups }, { "total", total }, { "nodePid", child.Id }, { "page", "passed" }, { "separateFilePivots", "passed" }, { "registrationExport", "passed" } };
     }
 }
 
@@ -220,7 +238,7 @@ internal sealed class ManagerForm : Form {
     private readonly System.Windows.Forms.Timer monitor = new System.Windows.Forms.Timer { Interval = 1500 };
     private bool closing;
     private readonly bool windowTest;
-    internal ManagerForm(Bundle bundle, bool autoOpen, bool windowTest = false) {
+    internal ManagerForm(Bundle bundle, bool windowTest) {
         this.windowTest = windowTest;
         this.bundle = bundle; Text = "Excel 透视工作台"; ClientSize = new Size(540, 290); StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; Font = new Font("Microsoft YaHei UI", 10F); BackColor = Color.FromArgb(245, 249, 249);
@@ -233,7 +251,7 @@ internal sealed class ManagerForm : Form {
         toggle.SetBounds(220, 182, 130, 40); toggle.Text = "启动中…"; toggle.Enabled = false; toggle.Click += (s, e) => { if (bundle.Running) { bundle.Stop(); SetStopped(); } else BeginStart(true); }; Controls.Add(toggle);
         var logs = new Button { Text = "查看日志", Location = new Point(362, 182), Size = new Size(140, 40) }; logs.Click += (s, e) => Program.Open(bundle.Logs); Controls.Add(logs);
         Controls.Add(new Label { Text = "保留此窗口即可继续使用；关闭窗口会停止本机服务。", Location = new Point(28, 244), AutoSize = true, Font = new Font(Font.FontFamily, 9F), ForeColor = Color.FromArgb(115, 132, 139) });
-        Shown += (s, e) => BeginStart(autoOpen);
+        Shown += (s, e) => BeginStart(false);
         monitor.Tick += (s, e) => { if (browser.Enabled && !bundle.Running) SetStopped(); };
         monitor.Start();
         FormClosing += (s, e) => { closing = true; monitor.Stop(); monitor.Dispose(); cancellation.Cancel(); bundle.Stop(); };
@@ -245,7 +263,7 @@ internal sealed class ManagerForm : Form {
         try {
             await Task.Run(() => bundle.Start(cancellation.Token));
             if (closing) return;
-            status.Text = "服务运行中 · v1.3.0"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
+            status.Text = "服务运行中 · v1.4.0"; status.ForeColor = Color.FromArgb(33, 115, 70); address.Text = bundle.Url;
             toggle.Text = "停止服务"; toggle.Enabled = true; browser.Enabled = true; if (autoOpen) OpenBrowser();
             if (windowTest) {
                 File.WriteAllText(Path.Combine(bundle.DataRoot, "window-test.json"), Program.Serialize(new { passed = true, shown = Visible, handleCreated = IsHandleCreated, browserEnabled = browser.Enabled, stopEnabled = toggle.Enabled, url = bundle.Url }), Encoding.UTF8);
