@@ -61,3 +61,19 @@ main{padding:26px 32px 0;max-width:1800px;margin:auto}.card{background:#fff;bord
 .workspace-tools{position:sticky;top:0;z-index:4}
 #configPanel:not([hidden]){position:fixed;z-index:6;right:8px;top:70px;max-height:80vh;overflow:auto;width:min(420px,95vw);box-shadow:0 6px 25px #152b2026}
 @media(min-width:1250px){#workspace{display:grid;grid-template-columns:195px minmax(0,1fr);column-gap:16px}#workspace>*{grid-column:2}#workspace>.workspace-heading{grid-column:1/-1}#workspace>.file-rail{grid-column:1;grid-row:2/8;align-self:start;position:sticky;top:8px}.file-rail .file-tabs{display:grid}.file-rail button{white-space:normal;text-align:left}}
+.workspace-tools { flex-wrap: wrap; }
+#dateTools { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+#dateTools.active, .date-shortcuts button:hover { background: var(--jw-selected); border-color: var(--jw-primary); color: var(--jw-hover); }
+#dateDialog { max-height: 90vh; overflow: auto; }
+#dateScope { overflow-wrap: anywhere; }
+#dateFields { border: 0; padding: 0; margin: 0; min-width: 0; }
+#dateDialog .field-label { display: block; margin: 0; }
+#dateDialog .helper { color: var(--jw-muted); font-size: 13px; }
+#dateDialog .dialog-actions { border-top: 1px solid var(--jw-border); padding-top: 16px; }
+#dateDialog .date-shortcuts button[aria-pressed=true] { background: var(--jw-selected); color: var(--jw-text); border-color: var(--jw-primary); }
+#dateDialog select, #dateDialog input { width: 100%; min-width: 0; margin-top: 6px; }
+#dateDialog .helper { margin-top: 9px; line-height: 1.7; }
+.date-inputs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(165px,100%),1fr)); gap: 12px; }
+.date-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.date-shortcuts button { padding: 7px 12px; border-radius: 7px; border: 1px solid var(--jw-border); background: var(--jw-surface); color: var(--jw-text); }
+#dateError { margin-top: 10px; color: var(--jw-danger); font-size: 14px; }

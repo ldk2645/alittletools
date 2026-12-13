@@ -69,7 +69,7 @@ function appendSheets(wb, pivot, data, marks = {}, fileName = '', products) {
   summary.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, footer.number - 1), column: titles.length } };
 
   const detail = wb.addWorksheet(uniqueSheetName(wb, prefix + '筛选后明细')); detail.addRow(data.headers);
-  const records = applyFilters(data.records, config.filters);
+  const records = applyFilters(data.records, config.filters, config.dateRange);
   records.forEach(r => detail.addRow(data.headers.map(h => r[h] ?? '')));
   fitColumns(detail); decorate(detail);
   const settings = wb.addWorksheet(uniqueSheetName(wb, prefix + '统计口径'));
@@ -79,6 +79,7 @@ function appendSheets(wb, pivot, data, marks = {}, fileName = '', products) {
     ['项目', '设置'], ...(fileName ? [['来源文件', fileName]] : []), ['行字段', config.rows.join(' / ')], ['列字段', config.column || '不分列'],
     ['统计字段', config.aggregation === 'count' ? '每条明细记录' : config.metric], ['汇总方式', modes[config.aggregation]],
     ['明细条数', pivot.recordCount], ['结果分组数', pivot.groupCount], ['生成时间', new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })],
+    ...(config.dateRange ? [['日期字段', config.dateRange.field], ['开始日期（含）', config.dateRange.start || '不限'], ['结束日期（含）', config.dateRange.end || '不限']] : []),
     ['筛选条件', config.filters.length ? config.filters.map(f => `${f.field} ${f.op} ${f.value ?? ''}`).join('；') : '无字段条件'],
     ...(products?.field ? [['商品筛选', `本文件已隐藏 ${hidden.length} 种商品`]] : []),
     ...hidden.map(name => ['隐藏商品', name || '（空白）']),
