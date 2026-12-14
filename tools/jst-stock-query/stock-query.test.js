@@ -39,3 +39,24 @@ test('rejects missing or malformed quantities and nonzero rows without a warehou
   assert.throws(() => resultsFor(['A'], [{ code: 'A', warehouse: '一号仓', available: '—' }]));
   assert.throws(() => resultsFor(['A'], [{ code: 'A', warehouse: '', available: 3 }]));
 });
+
+test('warehouse exclusions and stars use SKU and warehouse, independent of stock changes', () => {
+  const {stockView} = require('./stock-query.user.js');
+  const groups = resultsFor(['A','B'], [
+    {code:'A', name:'商品甲', warehouse:'东仓', available:10},
+    {code:'A', name:'商品甲', warehouse:'西仓', available:-4},
+    {code:'B', name:'商品甲', warehouse:'东仓', available:20}
+  ]);
+  const hidden = new Set(['西仓']), marked = new Set([JSON.stringify(['A','东仓'])]);
+  const view = () => stockView(groups, hidden, marked, true);
+  assert.deepEqual(stockView(groups, hidden, marked, false).map(r => r.available), [10,20]);
+  groups[0].rows[0].available = 7;
+  assert.deepEqual(view().map(r => [r.name,r.available,r.marked]), [['商品甲',7,true]]);
+  hidden.add('东仓');
+  assert.deepEqual(view(), []);
+});
+
+test('CSV quotes names and blocks spreadsheet formulas while retaining negative numbers', () => {
+  const {formatRows} = require('./stock-query.user.js');
+  assert.equal(formatRows([['商品,"甲"', '=1+1', -3]], ','), '"商品,""甲""",\'=1+1,-3');
+});
