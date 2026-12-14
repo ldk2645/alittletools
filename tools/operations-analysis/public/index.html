@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="__TOKEN__">
+<title>运营数据分析</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:,">
+<script defer src="/echarts.js"></script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="frame bar">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#097552"/><path d="M8 23V16M15 23V12M22 23V8" stroke="white" stroke-width="3.4" stroke-linecap="round"/></svg><h1>运营数据分析</h1></div>
+  <div class="bar-actions">
+    <button id="help" class="plain jw-settings"><i data-icon="help"></i>统计口径</button>
+    <button id="files" hidden><i data-icon="folder"></i><span id="count"></span></button>
+    <button id="export" hidden><i data-icon="download"></i>导出数据</button>
+    <button class="primary pick" id="add" hidden><i data-icon="add"></i>追加文件</button>
+  </div>
+</div></header>
+<input id="input" type="file" accept=".xlsx" multiple hidden>
+<main class="frame">
+<section id="start">
+  <div class="welcome">
+    <div class="art" aria-hidden="true">
+      <div class="paper"><svg viewBox="0 0 110 90" fill="none"><path d="M13 22h84M13 42h84M13 62h84" stroke="#e2ebe6" stroke-width="1.4"/><path d="M22 70V57M44 70V47M66 70V52M88 70V37" stroke="#8cd7b5" stroke-width="13" stroke-linecap="round"/><path d="m18 40 26-16 22 9 24-20M78 13h12v12" stroke="#0c805b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+      <div class="file">X</div>
+    </div>
+    <h2>导入绩效明细，查看商品销售变化</h2>
+    <p>将一份或多份 Excel 拖到这里，也可以在文件夹中多选。</p>
+    <button class="primary pick large"><i data-icon="upload"></i>选择 Excel 文件</button>
+    <small>支持 .xlsx，单个文件最大 40 MB。加密表优先尝试文件名末六位数字。</small>
+  </div>
+  <div class="guide">
+    <div><i data-icon="date"></i><strong>按日期对比</strong><p>对比两天的表现，或查看一段时间与上期的差异。</p></div>
+    <div><i data-icon="box"></i><strong>从型号查到规格</strong><p>按 SPU 看型号，切到 SKU 比较同款不同规格。</p></div>
+    <div><i data-icon="chart"></i><strong>拆解销售额变化</strong><p>区分正向销量、均价和退货的影响，关注毛利变化。</p></div>
+  </div>
+  <p class="private"><i data-icon="lock"></i>仅在本机处理，关闭或刷新后清空本次数据。</p>
+</section>
+<section id="board" hidden>
+  <div class="panel filters">
+    <div class="datefilter">
+      <label>分析日期</label>
+      <div class="inputs"><input id="from" aria-label="开始日期" type="date"><span>至</span><input id="to" aria-label="结束日期" type="date">
+      <select id="quick" aria-label="快捷日期"><option value="">快捷选择</option><option value="all">全部日期</option><option value="1">最新一天</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select></div>
+    </div>
+    <label>对比方式<select id="compare"><option value="edge">首尾两日</option><option value="period">上一等长周期</option></select></label>
+    <label>四级经营者<select id="owner"></select></label>
+    <label>平台<select id="platform"></select></label>
+    <label>店铺<select id="shop"></select></label>
+    <button class="plain reset" id="reset"><i data-icon="reset"></i>重置</button>
+  </div>
+  <div class="viewtop">
+    <div class="left">
+      <div class="seg" id="dimension"><button data-v="spu">SPU 型号</button><button data-v="sku">SKU 规格</button></div>
+      <button id="choose"><i data-icon="filter"></i><span>全部商品</span><i data-icon="down"></i></button>
+      <button id="unselect" class="plain" hidden>清除选择</button>
+    </div>
+    <div id="scope"></div>
+  </div>
+  <div id="alert" role="status" hidden></div>
+  <div id="invalid" class="panel" hidden></div>
+  <div id="result">
+    <div id="metrics"></div>
+    <div class="charts">
+      <section class="panel chartbox">
+        <div class="panelhead"><h2 id="trendTitle">每日趋势</h2>
+          <div class="actions">
+            <div id="metric" class="seg"><button data-v="s">销售额</button><button data-v="q">销量</button></div>
+            <select id="series" aria-label="趋势范围"><option value="top">商品前 3</option><option value="top5">商品前 5</option><option value="all">合计</option></select>
+            <div class="seg" id="chartType"><button data-v="line" title="折线图" aria-label="折线图"><i data-icon="chart"></i></button><button data-v="bar" title="柱状图" aria-label="柱状图"><i data-icon="bars"></i></button></div>
+          </div>
+        </div>
+        <div id="trend" class="plot" role="img" aria-label="各商品每日变化"></div>
+        <div class="chartnote" id="trendNote"></div>
+      </section>
+      <section class="panel chartbox">
+        <div class="panelhead"><h2 id="rankingTitle">商品对比</h2>
+          <select id="rank" aria-label="商品排行"><option value="size">按规模</option><option value="up">增量最大</option><option value="down">降量最大</option></select>
+        </div>
+        <div id="ranking" class="plot" role="img" aria-label="商品横向比较"></div>
+        <div class="chartnote" id="rankNote"></div>
+      </section>
+    </div>
+    <section class="panel readout">
+      <div class="panelhead"><h2><i data-icon="insight"></i>经营分析</h2><button id="copy" class="plain"><i data-icon="copy"></i>复制分析</button></div>
+      <div id="insights"></div>
+    </section>
+    <section class="panel detail">
+      <div class="panelhead"><h2>商品明细 <small id="found"></small></h2>
+        <div class="actions"><input type="search" id="query" placeholder="查找名称、规格或编码" aria-label="表内查找">
+        <button id="daily"><i data-icon="date"></i>每日明细</button></div>
+      </div>
+      <p id="tablehint"></p>
+      <div class="scroll"><table id="summary"></table></div>
+      <p class="footnote">点击商品名查看走势和每日明细。基期小于或等于零时只显示差额。日期有数据但该商品无记录时，按零计入对比。</p>
+    </section>
+  </div>
+</section>
+</main>
+<div id="drag" hidden>松开鼠标，导入绩效明细</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal"><div class="modalhead"><h2 id="heading"></h2><button aria-label="关闭" id="close" class="plain"><i data-icon="close"></i></button></div><div id="content"></div><div id="foot"></div></dialog>
+<dialog id="loading"><div class="loader"></div><strong id="progress"></strong><p id="progressFile"></p></dialog>
+</body>
+</html>
