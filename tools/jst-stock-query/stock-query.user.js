@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         聚水潭库存查询
 // @namespace    https://github.com/ldk2645/alittletools
-// @version      1.1.0
-// @description  批量查询商品库存（分仓），显示可用数与仓储方
+// @version      1.2.0
+// @description  批量查询商品库存（分仓），按商品名称和仓库筛选可用数，支持标记与导出
 // @match        https://src.erp321.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
 // @match        https://dailisrc.jushuitan.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
 // @run-at       document-idle
@@ -39,7 +39,9 @@
       const available = availableNumber(row.available);
       const warehouse = String(row.warehouse ?? '').trim();
       if (available === null || (available !== 0 && !warehouse)) throw new Error('库存结果缺少有效的可用数或仓储方。');
-      if (available !== 0) group.rows.push({ available, warehouse });
+      const name = String(row.name || '').trim();
+      if (name && !group.name) group.name = name;
+      if (available !== 0) group.rows.push({ available, warehouse, ...(name && { name }) });
     }
     return [...groups.values()];
   }
@@ -101,7 +103,9 @@
     for (const header of doc.querySelectorAll('thead tr')) {
       if (!visible(header)) continue;
       const labels = [...header.cells].map(cell => clean(cell.innerText).replace(/[ⓘ↑↓⇅]+$/u, ''));
-      const fields = ['序号', '商品编码', '可用数', '仓储方'].map(label => labels.indexOf(label));
+      const column = (...names) => names.map(name => labels.indexOf(name)).find(i => i >= 0) ?? -1;
+      const name = column('商品名称', '商品名', '商品全称', '商品简称', '品名', '款式名称');
+      const fields = [column('序号'), column('商品编码'), column('可用数'), column('仓库名称', '仓储方', '仓库', '仓储方名称')];
       if (fields.some(index => index === -1)) continue;
       const [number, code, available, warehouse] = fields;
       const headerTable = header.closest('table');
@@ -120,6 +124,7 @@
         const id = clean(row.cells[number].textContent);
         if (!/^\d+$/.test(id)) continue;
         rows.set(id, {
+          name: name < 0 ? '' : (row.cells[name].innerText.trim() || row.cells[name].title),
           code: row.cells[code].textContent.trim(),
           available: row.cells[available].textContent.trim(),
           warehouse: row.cells[warehouse].textContent.trim()
@@ -278,7 +283,24 @@
     th:last-child, td.qty { width: 108px; text-align: right; font-variant-numeric: tabular-nums; }
     td.qty { color: #11634f; font-size: 16px; font-weight: 700; }
     td.qty.negative { color: #8d332e; }
-    th:first-child { width: 34%; }
+    th:first-child { width: 42%; }
+    .bar,.tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .tools button,.bar button {padding:6px 10px;font-size:13px}
+    .bar label,.panel .warehouses label {display:flex;align-items:center;margin:0;font-weight:400;gap:6px}
+    .warehouses {border:1px solid #9ab6a966;padding:10px;border-radius:9px}
+    summary {cursor:pointer;font-weight:600}
+    .list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px;max-height:155px;overflow:auto;margin-top:10px;overflow-wrap:anywhere}
+    input {accent-color:#167353}
+    input[type=search] {flex:1;min-width:110px;width:140px;padding:7px;border:1px solid #b3ccc3;border-radius:6px;font:inherit}
+    .star {float:left;padding:0 5px;margin-right:5px;font-size:18px;line-height:24px;color:#457466;background:transparent}
+    tr.marked td {background:#fff5d6}
+    .star[aria-pressed=true]{color:#a76100}
+    :host([data-dark=true]) tr.marked td{background:#564621}
+    :host([data-dark=true]) .star[aria-pressed=true]{color:#ffdc77}
+    .feedback {font-size:13px;color:#457466}
+    .list label {cursor:pointer}
+    .panel .warehouses label {padding:3px}
+    .panel .warehouses label:hover {background:#99c9ae33}
     td.note { color: #52645c; }
     @media (max-width: 540px) {
       .launcher { right: 12px; bottom: 12px; }
@@ -287,6 +309,22 @@
       th:last-child, td.qty { width: 64px; }
     }
   `;
+
+  function formatRows(rows, separator) {
+    return rows.map(row => row.map(value => {
+      if (typeof value === 'number') return String(value);
+      const text = /^\s*[=+@-]/.test(value) ? "'" + value : String(value);
+      return /[,\t\r\n"]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+    }).join(separator)).join('\r\n');
+  }
+
+  function stockView(groups, hidden, marked, onlyMarked) {
+    return groups.flatMap(group => group.rows.flatMap(row => {
+      const key = JSON.stringify([group.code, row.warehouse]);
+      if (hidden.has(row.warehouse) || (onlyMarked && !marked.has(key))) return [];
+      return [{ ...row, code: group.code, name: row.name || group.name || group.code, key, marked: marked.has(key) }];
+    }));
+  }
 
   function mount(query, desktop) {
     if (document.getElementById('littletools-jst-stock')) return;
@@ -303,7 +341,15 @@
           <div class="actions"><button class="query" type="submit">查询库存</button></div>
         </form>
         <p class="status" role="status" aria-live="polite"></p>
-        <table hidden><thead><tr><th scope="col">商品编码</th><th scope="col">仓储方</th><th scope="col">可用数</th></tr></thead><tbody></tbody></table>
+        <div class="results" hidden>
+          <details class="warehouses"><summary>仓库筛选</summary>
+            <div class="tools"><input type="search" placeholder="搜索仓库名称" aria-label="搜索仓库名称"><button class="show">全选匹配</button><button class="hide">隐藏匹配</button><button class="reset">恢复全部</button></div>
+            <div class="list"></div>
+          </details>
+          <div class="bar"><label><input type="checkbox" class="only">只看标记</label><button class="download">导出 CSV</button><small class="count"></small></div>
+          <p class="feedback" role="status"></p>
+        </div>
+        <table hidden><thead><tr><th scope="col">商品名称</th><th scope="col">仓库名称</th><th scope="col">可用数</th></tr></thead><tbody></tbody></table>
       </section>`;
     const settings=document.createElement('details'),summary=document.createElement('summary');summary.textContent='显示设置';settings.append(summary);
     const scheme=matchMedia('(prefers-color-scheme:dark)'),key='journal.stock.ui.v1';
@@ -314,7 +360,7 @@
     root.querySelector('header').after(settings);
     const counter=document.createElement('small'), copy=document.createElement('button');
     counter.textContent='已识别 0 个编码';copy.type='button';copy.textContent='复制当前结果 TSV';copy.hidden=true;
-    root.querySelector('textarea').after(counter);root.querySelector('.actions').append(copy);
+    root.querySelector('textarea').after(counter);root.querySelector('.download').before(copy);
     const launcher = root.querySelector('.launcher');
     const panel = root.querySelector('.panel');
     apply();scheme.addEventListener('change',apply);
@@ -327,7 +373,33 @@
     let exportRows=[];
     input.addEventListener('input',()=>{const raw=input.value.split(/[\s,，;；、]+/u).filter(Boolean);counter.textContent='已识别 '+parseCodes(input.value).length+' 个编码，重复 '+(raw.length-parseCodes(input.value).length)+' 个';});
     root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();open(false)}else if(e.ctrlKey&&e.key==='f'){e.preventDefault();open(true)}});
-    copy.onclick=async()=>{try{const field=x=>{if(typeof x==='number')return String(x);const v=/^\s*[=+@-]/.test(x)?"'"+x:String(x);return /[\t\r\n"]/.test(v)?'"'+v.replaceAll('"','""')+'"':v;};await navigator.clipboard.writeText(exportRows.map(row=>row.map(field).join('\t')).join('\r\n'));setStatus('已复制当前结果。')}catch{setStatus('剪贴板不可用，请选择表格文字复制。',true)}};
+    const el = selector => root.querySelector(selector);
+    const results = el('.results'), only = el('.only'), search = el('input[type=search]');
+    const feedback = text => { el('.feedback').textContent = text; };
+    const storageKey = 'journal.stock.rows.v1';
+    let hidden = new Set(), marked = new Set(), groups = [], warehouses = [], matches = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      hidden = new Set(saved.hidden);
+      marked = new Set(saved.marked);
+    } catch { feedback('无法读取本机筛选和标记。'); }
+    function save() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({hidden:[...hidden], marked:[...marked]}));
+        feedback('');
+      } catch { feedback('本机存储不可用，更改仅本页有效。'); }
+    }
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(formatRows(exportRows, '\t')); feedback('已复制当前显示的库存。'); }
+      catch { feedback('复制失败，请使用导出 CSV。'); }
+    };
+    el('.download').onclick = () => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(['\uFEFF', formatRows(exportRows, ',')], {type:'text/csv;charset=utf-8'}));
+      link.download = '分仓库存-' + Date.now() + '.csv';
+      root.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    };
     function open(show) {
       panel.hidden = !show;
       launcher.hidden = show;
@@ -343,37 +415,77 @@
       status.textContent = message;
       status.toggleAttribute('data-error', error);
     }
-    function render(groups, errors) {
-      const output = document.createDocumentFragment();
-      let visible = 0;exportRows=[['商品编码','仓储方','可用数','状态']];
-      for (const { code, rows, matched } of groups) {
-        for (const record of rows.length ? rows : [null]) {
-          const row = document.createElement('tr');
-          row.insertCell().textContent = code;
-          if (record) {
-            visible++;
-            row.insertCell().textContent = record.warehouse;
-            const quantity = row.insertCell();
-            quantity.className = record.available < 0 ? 'qty negative' : 'qty';
-            quantity.textContent = record.available.toLocaleString('zh-CN', { maximumFractionDigits: 20 });
-          } else {
-            const note = row.insertCell();
-            note.colSpan = 2;
-            note.className = 'note';
-            note.textContent = errors.get(code) || (matched ? '各仓储方的可用数均为 0' : '未查到商品库存记录');
-          }
-          exportRows.push([code,record?.warehouse??'',record?.available??'',record?'非零':row.lastChild.textContent]);
-          output.append(row);
-        }
+    function listWarehouses() {
+      const list = el('.list');
+      list.replaceChildren();
+      matches = [...new Set([...warehouses, ...hidden])].filter(w => w.toLowerCase().includes(search.value.trim().toLowerCase()));
+      for (const warehouse of matches) {
+        const label = document.createElement('label'), box = document.createElement('input');
+        box.type = 'checkbox'; box.checked = !hidden.has(warehouse);
+        box.onchange = () => {
+          if (box.checked) hidden.delete(warehouse); else hidden.add(warehouse);
+          save(); draw();
+        };
+        label.append(box, warehouse); list.append(label);
       }
-      body.replaceChildren(output);
-      table.hidden = false;copy.hidden=false;
-      setStatus(`${groups.length} 个商品编码，${visible} 条非零库存${errors.size ? `，${errors.size} 个查询失败` : ''}。`, errors.size > 0);
+      if (!matches.length) list.textContent = '没有匹配的仓库';
+    }
+    search.oninput = listWarehouses;
+    for (const action of ['show','hide','reset']) el('.' + action).onclick = () => {
+      if (action === 'reset') { hidden.clear(); search.value = ''; }
+      else for (const w of matches) action === 'hide' ? hidden.add(w) : hidden.delete(w);
+      save(); listWarehouses(); draw();
+    };
+    only.onchange = () => { feedback(''); draw(); };
+    function draw(focusKey) {
+      const rows = stockView(groups, hidden, marked, only.checked);
+      body.replaceChildren();
+      exportRows = [['商品名称','仓库名称','可用数','标记']];
+      let focus;
+      for (const item of rows) {
+        const row = body.insertRow(), cell = row.insertCell(), star = document.createElement('button');
+        row.classList.toggle('marked', item.marked);
+        star.className = 'star'; star.textContent = item.marked ? '★' : '☆';
+        star.setAttribute('aria-pressed', String(item.marked));
+        star.title = (item.marked ? '取消标记' : '标记') + ' · ' + item.code + ' · ' + item.warehouse;
+        star.setAttribute('aria-label', star.title);
+        star.onclick = () => {
+          if (item.marked) marked.delete(item.key); else marked.add(item.key);
+          save(); draw(item.key);
+        };
+        if (item.key === focusKey) focus = star;
+        cell.title = '商品编码 ' + item.code;
+        cell.append(star, item.name);
+        row.insertCell().textContent = item.warehouse;
+        const qty = row.insertCell();
+        qty.className = item.available < 0 ? 'qty negative' : 'qty';
+        qty.textContent = item.available.toLocaleString('zh-CN', {maximumFractionDigits:20});
+        exportRows.push([item.name, item.warehouse, item.available, item.marked ? '已标记' : '']);
+      }
+      const excluded = warehouses.filter(w => hidden.has(w)).length;
+      el('.warehouses summary').textContent = '仓库筛选 · 已显示 ' + (warehouses.length-excluded) + ' / ' + warehouses.length;
+      el('.count').textContent = '显示 ' + rows.length + ' 条 · 已标记 ' + rows.filter(r => r.marked).length + ' 条';
+      copy.disabled = el('.download').disabled = !rows.length;
+      if (!rows.length) {
+        const note = body.insertRow().insertCell();
+        note.colSpan = 3; note.textContent = only.checked ? '当前仓库没有已标记记录' : '当前筛选下没有非零库存';
+      }
+      focus?.focus({preventScroll:true});
+    }
+    function render(data, errors) {
+      groups = data;
+      warehouses = [...new Set(groups.flatMap(g => g.rows.map(r => r.warehouse)))].sort((a,b) => a.localeCompare(b,'zh-CN'));
+      const notes = groups.filter(g => !g.rows.length).map(g => g.code + '：' + (errors.get(g.code) || (g.matched ? '各仓可用数均为 0' : '未查到商品库存记录')));
+      if (groups.some(g => g.rows.length && !g.name)) notes.unshift('部分商品缺少名称，暂显示编码。请在聚水潭表头勾选「商品名称」。');
+      setStatus(notes.join('；') || '已查询 ' + groups.length + ' 个商品编码', errors.size > 0);
+      search.value = ''; only.checked = false;
+      results.hidden = table.hidden = copy.hidden = false;
+      listWarehouses(); draw();
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (submit.disabled) return;
-      table.hidden = true;copy.hidden=true;
+      results.hidden = table.hidden = true; feedback('');
       const codes = parseCodes(input.value);
       if (!codes.length) return setStatus('请输入商品编码。', true);
       submit.disabled = true;
@@ -393,7 +505,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { availableNumber, parseCodes, resultsFor, stockBatches };
+    module.exports = { stockView, formatRows, availableNumber, parseCodes, resultsFor, stockBatches };
   } else if (stockOrigins.has(location.origin) && location.pathname.replace(/\/$/, '') === stockPath) {
     const ready = () => {
       if (!document.body) return false;
