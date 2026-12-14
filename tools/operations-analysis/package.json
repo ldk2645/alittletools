@@ -1,0 +1,20 @@
+{
+  "name": "operations-analysis",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "build:exe": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/build.ps1"
+  },
+  "dependencies": {
+    "echarts": "6.0.0",
+    "jszip": "3.10.1",
+    "saxes": "5.0.1",
+    "xlsx-populate": "1.21.0"
+  }
+}
