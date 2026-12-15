@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("运营数据分析")]
 [assembly: AssemblyProduct("运营数据分析")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 internal static class Launcher {
     private const string Title = "运营数据分析";

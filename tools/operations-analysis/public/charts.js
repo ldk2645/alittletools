@@ -12,7 +12,8 @@ const base={
 const grid={show:true,lineStyle:{color:'#e6ece9',type:'dashed'}};
 const valAxis={type:'value',axisLabel:{color:text,formatter:n=>Math.abs(n)>=10000?Number((n/10000).toFixed(2))+'万':fmt(n,Number.isInteger(n)?0:1)},splitLine:grid};
 const catAxis={type:'category',axisTick:{show:false},axisLine:{show:false},axisLabel:{color:text,margin:13}};
-const label=k=>k==='s'?'净销售额':'净销量';
+let orderMode=false;
+const label=k=>orderMode?(k==='s'?'商品金额':'订单销量'):k==='s'?'净销售额':'净销量';
 const unit=k=>k==='s'?'元':'件';
 const scale=(x,k)=>x==null?null:x/(k==='s'?10000:1);
 const styles=k=>({valueFormatter:n=>n==null?'未覆盖':fmt(n,k==='s'?2:0)+' '+unit(k)});
@@ -102,6 +103,7 @@ function rankChart(id,rows,v,k,mode,compare,onProduct,vertical=false){
   chart.on('click',e=>onProduct(take[e.dataIndex]));
 }
 export function draw(v,onProduct){
+  orderMode=v.f.orders;
   const k=v.f.metric, single=v.dates.length===1&&!v.canCompare;
   const compare=v.canCompare;
   const dual=v.dates.length===1&&compare;

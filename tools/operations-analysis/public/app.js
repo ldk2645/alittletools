@@ -61,10 +61,17 @@ function scopes(reset=false){
   updateOptions('owner',owners,'全部经营者',reset?(owners.length===1?owners[0]:''):filter.owner);
   const mine=groups.filter(g=>!filter.owner||g.owner===filter.owner);
   const platforms=uniq(mine.map(g=>g.platform));
-  updateOptions('platform',platforms,'全部平台',reset?['淘宝天猫','淘宝'].find(p=>platforms.includes(p)):filter.platform);
+  updateOptions('platform',platforms,'全部平台',reset&&!orders()?['淘宝天猫','淘宝'].find(p=>platforms.includes(p)):filter.platform);
   updateOptions('shop',uniq(mine.filter(g=>!filter.platform||g.platform===filter.platform).map(g=>g.shop)),'全部店铺',filter.shop);
 }
+const orders=()=>!!files[0]?.orders;
+const wording=s=>orders()?s.replaceAll('净销售额','商品金额').replaceAll('净销量','订单销量').replaceAll('正向均价','商品均价') : s;
+function skips(f){return Object.entries(f.skipped||{}).map(([k,n])=>k+' '+n+' 行').join('、')}
 function resetData(full=true){
+  $('owner').parentElement.hidden=orders();
+  $('owner').parentElement.parentElement.classList.toggle('orders',orders());
+  columns=orders()?allColumns.filter(([k])=>!['returns','profit','dp'].includes(k)):allColumns;
+  dayColumns=orders()?allDay.filter(([k])=>['q','s','avg','lines'].includes(k)).map(([k,h])=>[k,wording(h)]):allDay;
   groups=combine(files);
   dates=uniq(groups.map(g=>g.date));
   $('board').hidden=!groups.length;$('start').hidden=!!groups.length;
@@ -73,7 +80,7 @@ function resetData(full=true){
   if(!groups.length){
     dispose('trend');dispose('ranking');view=filter=null;tableRows=[];return;
   }
-  if(full)filter=defaults();
+  if(full)filter=defaults();filter.orders=orders();
   filter.products=[];
   scopes(full);
   for(const id of ['from','to']){$(id).min=dates[0];$(id).max=dates.at(-1)}
@@ -110,6 +117,7 @@ async function upload(list){
         }
         if(result.password){issues.push(file.name+' 已跳过。');continue}
         if(result.error)throw Error(result.error);
+        if(files.length&&orders()!==result.orders)throw Error('订单与绩效口径不同，不能叠加。请在文件管理中清空后单独导入。');
         const existing=combine(files);
         const {conflicts,repeated}=overlap(existing,result.groups);
         if(conflicts.length){
@@ -138,7 +146,7 @@ $('files').onclick=()=>{
   const active=new Set(groups);
   const html=files.map((f,i)=>{
     const ds=uniq(f.groups.map(g=>g.date)),used=f.groups.filter(g=>active.has(g)).reduce((a,g)=>a+g.count,0);
-    return '<div class="item"><div>'+esc(f.name)+'<small>'+ds[0]+(ds.length>1?' 至 '+ds.at(-1):'')+'　生效 '+fmt(used)+' / '+fmt(f.count)+' 行</small>'+f.warnings.map(w=>'<small>'+esc(w)+'</small>').join('')+'</div><button class="plain danger" data-remove="'+i+'">移除</button></div>';
+    return '<div class="item"><div>'+esc(f.name)+'<small>'+ds[0]+(ds.length>1?' 至 '+ds.at(-1):'')+'　生效 '+fmt(used)+' / '+fmt(f.count)+' 行</small>'+[...f.warnings,skips(f)].filter(Boolean).map(w=>'<small>'+esc(w)+'</small>').join('')+'</div><button class="plain danger" data-remove="'+i+'">移除</button></div>';
   }).join('');
   modal('已导入的工作簿','<p>共 '+dates.length+' 个日期，'+fmt(groups.reduce((n,g)=>n+g.count,0))+' 行生效。同一日期、经营者、平台和店铺仅取最近接受的一份。移除后自动恢复之前的同范围数据，原文件不受影响。</p>'+html,[
     ['清空本次数据',()=>modal('清空本次数据','<p>移除本次导入的所有数据，保留磁盘上的源文件。</p>',[['取消',close],['清空',()=>{files=[];close();resetData()},'danger']]),'danger'],
@@ -147,7 +155,8 @@ $('files').onclick=()=>{
   $('content').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.remove,1);close();resetData(false)});
 };
 $('help').onclick=()=>modal('统计口径',[
-  ['商品与日期','按表内“日期”统计。SPU 按商品名称合并，SKU 按编码合并，规格用于识别。商品名称相近、编码不同的记录不会合成一个 SKU。'],
+  ['订单表','按付款日期、平台站点、店铺名称统计数量和商品金额。排除取消、异常、未付款、赠品及未识别状态。商品金额与订单实付可能不同，不计算退货或毛利。多文件应按整日整店导出，避免拆分同店同日订单。'],
+  ['绩效表的商品与日期','按表内“日期”统计。SPU 按商品名称合并，SKU 按编码合并，规格用于识别。商品名称相近、编码不同的记录不会合成一个 SKU。'],
   ['销量与销售额','净销量取“销量”，净销售额取“销售额(元)”，保留正负号，含逆向订单和调整。退货件数取逆向订单销量绝对值之和。正向均价为正向销售额除以正向件数。部门毛利取管报口径“部门毛利”。'],
   ['日期对比','首尾两日只比较区间的第一天与最后一天。选择单日时自动对比上一自然日。上一等长周期将整段日期与紧邻的前一段等长日期比较。区间累计包括首尾。基期非正数时不计算涨跌幅。'],
   ['缺数与覆盖','筛选范围内某天没有任何记录，视为未覆盖，图中留空。当天有记录但某商品未出现时，该商品按零计，明细标为无记录。合计只覆盖已导入的数据，请确认各日期的报表范围一致。'],
@@ -213,7 +222,8 @@ const shade=n=>n==null||!n?'':n>0?'up':'down';
 const dimTitle=()=>filter.dim==='sku'?'SKU':'SPU';
 const fullScope=()=>[filter.owner||'全部经营者',filter.platform||'全部平台',filter.shop||'全部店铺',dimTitle()].join(' / ');
 const namesOfSelection=()=>view.products.filter(r=>filter.products.includes(r.key)).map(r=>r.label).join('、')||'全部商品';
-const columns=[['s','本期销售额'],['ps','基期销售额'],['ds','销售额变化'],['gs','销售额涨跌'],['q','本期销量'],['pq','基期销量'],['dq','销量变化'],['gq','销量涨跌'],['cs','累计销售额'],['cq','累计销量'],['returns','本期退货'],['avg','正向均价'],['profit','部门毛利'],['dp','毛利变化']];
+let columns,dayColumns;
+const allColumns=[['s','本期销售额'],['ps','基期销售额'],['ds','销售额变化'],['gs','销售额涨跌'],['q','本期销量'],['pq','基期销量'],['dq','销量变化'],['gq','销量涨跌'],['cs','累计销售额'],['cq','累计销量'],['returns','本期退货'],['avg','正向均价'],['profit','部门毛利'],['dp','毛利变化']];
 function metric(v,k,title,note){
   const t=v.overall,main=t.now??t.cum,delta=t.delta[k],p=rate(t.now?.[k],t.prev?.[k]);
   const change=v.canCompare&&delta!=null?'<em class="'+shade(delta)+'">'+signed(delta,k)+'</em>'+(p!=null?'<span class="'+shade(p)+'">'+percent(p)+'</span>':'<span>基期非正</span>'):'<span>暂无可比数据</span>';
@@ -241,6 +251,7 @@ function render(){
   if(!v.rows.length)return invalid('所选商品没有记录，请重新选择商品。');
   $('invalid').hidden=true;$('result').hidden=false;$('export').disabled=false;
   const warnings=[];
+  if(orders())warnings.push('订单表按付款日期统计商品金额，未扣售后退款，无毛利数据。当前文件共排除 '+files.reduce((n,f)=>n+Object.values(f.skipped).reduce((x,y)=>x+y,0),0)+' 行，原因见文件管理。');
   if(v.missing.length)warnings.push('缺少 '+v.missing.length+' 天记录（'+v.missing.slice(0,4).join('、')+(v.missing.length>4?' 等':'')+'），趋势留空，累计仅含有数据的日期。');
   if(!v.canNow)warnings.push('本期数据不完整，卡片显示区间内已覆盖日期合计，不计算涨跌。');
   else if(!v.canCompare)warnings.push('基期 '+v.base+' 缺少 '+v.baseMissing.length+' 天数据，暂不计算变化。');
@@ -254,6 +265,7 @@ function render(){
     metric(v,'q','净销量（件）','累计 '+fmt(v.overall.cum.q)+' 件')+
     metric(v,'avg','正向均价（元/件）','退货 '+fmt(t.returns)+' 件')+
     metric(v,'profit','部门毛利（元）','毛利率 '+(t.margin==null?'—':fmt(t.margin*100,1)+'%'));
+  if(orders())$('metrics').innerHTML=metric(v,'s','商品金额（元）','累计 '+amount(v.overall.cum.s))+metric(v,'q','订单销量（件）','累计 '+fmt(v.overall.cum.q)+' 件')+metric(v,'avg','商品均价（元/件）','')+metric(v,'lines','商品明细行数','按行统计');
   $('insights').innerHTML=insights(v).map(r=>'<article><h3>'+esc(r.title)+'</h3><p>'+esc(r.body)+'</p></article>').join('');
   $('tablehint').textContent='本期 '+v.current+'　基期 '+v.base+'　累计 '+v.range+'　金额单位为元，数量单位为件。';
   renderTable();
@@ -291,7 +303,7 @@ $('summary').onclick=e=>{
   }else if(b.dataset.row!=null)detail(tableRows[+b.dataset.row]);
 };
 $('query').oninput=renderTable;
-const dayColumns=[['q','净销量'],['s','净销售额'],['fq','正向销量'],['fs','正向销售额'],['avg','正向均价'],['returns','退货件数'],['rs','逆向销售额'],['profit','部门毛利'],['lines','明细行数']];
+const allDay=[['q','净销量'],['s','净销售额'],['fq','正向销量'],['fs','正向销售额'],['avg','正向均价'],['returns','退货件数'],['rs','逆向销售额'],['profit','部门毛利'],['lines','明细行数']];
 function dailyTable(list){
   return '<div class="scroll"><table><thead><tr><th>日期</th>'+dayColumns.map(([,h])=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
     list.map(([d,t])=>'<tr><td>'+d+(t?(t.lines?'':'　无记录'):'　未覆盖')+'</td>'+dayColumns.map(([k])=>'<td>'+show(t?.[k],['q','fq','returns','lines'].includes(k)?'q':'s')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
@@ -307,7 +319,7 @@ function detail(r){
     filter.dim='sku';filter.products=[...r.codes];filter.series='top5';$('query').value='';close();render();
   },'primary']);
   actions.push(['关闭',close]);
-  modal(r.label,'<p>'+esc([...r.codes].join('、'))+'</p><p>'+text+'</p><div id="zoomPlot"></div>'+dailyTable(lines),actions,true);
+  modal(r.label,'<p>'+esc([...r.codes].join('、'))+'</p><p>'+wording(text)+'</p><div id="zoomPlot"></div>'+dailyTable(lines),actions,true);
   zoomChart(v,r);
 }
 $('daily').onclick=()=>modal('每日明细','<p>'+esc(fullScope())+'　'+esc(namesOfSelection())+'</p>'+dailyTable(view.dates.map((d,i)=>[d,view.daily[i]])),[['导出逐日明细',()=>save(true),'primary'],['关闭',close]],true);
@@ -316,8 +328,8 @@ $('copy').onclick=async()=>{
   const notes=[fullScope()+'　'+namesOfSelection(),v.canNow?'本期 '+v.current+(v.canCompare?' 对比 '+v.base:''):'已覆盖日合计 '+v.range,
     '净销售额 '+amount((v.overall.now??v.overall.cum).s)+' 元，净销量 '+fmt((v.overall.now??v.overall.cum).q)+' 件。',
     ...insights(v).map(r=>r.title+'\n'+r.body),$('alert').textContent].filter(Boolean).join('\n');
-  try{await navigator.clipboard.writeText(notes);toast('分析已复制')}
-  catch{modal('复制分析','<p>请按 Ctrl+C 复制选中的文字。</p><textarea id="notes" readonly rows="12" style="width:100%"></textarea>');$('notes').value=notes;$('notes').select()}
+  try{await navigator.clipboard.writeText(wording(notes));toast('分析已复制')}
+  catch{modal('复制分析','<p>请按 Ctrl+C 复制选中的文字。</p><textarea id="notes" readonly rows="12" style="width:100%"></textarea>');$('notes').value=wording(notes);$('notes').select()}
 };
 function csvField(x){
   if(x==null)return '';
@@ -341,7 +353,7 @@ function save(daily){
   }
   const csv='\uFEFF'+rows.map(row=>row.map(csvField).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
-  const a=document.createElement('a');a.href=url;a.download=dimTitle()+(daily?'逐日明细':'商品对比')+'_'+filter.from+'_'+filter.to+'.csv';
+  const a=document.createElement('a');a.href=url;a.download=(orders()?'订单_':'绩效_')+dimTitle()+(daily?'逐日明细':'商品对比')+'_'+filter.from+'_'+filter.to+'.csv';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   close();toast('已生成 CSV 文件');
 }
