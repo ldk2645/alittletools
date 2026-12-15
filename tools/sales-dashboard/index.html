@@ -1,121 +1,43 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-journal="sales">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>品类销售分析看板</title>
-<style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#f4f6fa;color:#1f2937;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
-  .wrap{max-width:1480px;margin:0 auto;padding:22px 24px 40px}
-  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-  h1{font-size:22px;margin:0 0 6px}
-  .sub{color:#6b7280;font-size:13px;line-height:1.6}
-  .badge{background:#e8f0fe;color:#2f6fed;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap}
-  .card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);padding:16px 18px}
-
-  .filters{padding:14px 18px;margin-bottom:14px}
-  .fgroup{background:#fafbfd;border:1px solid #eef1f6;border-radius:12px;padding:10px 14px;margin-bottom:10px}
-  .fgroup:last-child{margin-bottom:0}
-  .frow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-  .frow+.frow{margin-top:9px}
-  .flabel{font-size:12px;color:#6b7280;font-weight:600;min-width:60px;flex:none}
-  .flabel i{display:inline-block;width:3px;height:11px;border-radius:2px;background:#2f6fed;margin-right:6px;vertical-align:-1px}
-  select{padding:6px 10px;border:1px solid #d7dce5;border-radius:8px;background:#fff;font-size:13px;color:#1f2937;outline:none;transition:.15s}
-  select:hover{border-color:#9bb8f5}
-  select:focus{border-color:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.12)}
-  select:disabled{background:#f3f4f6;color:#b3b9c6;border-color:#e5e8ef}
-  .lbl{font-size:12px;color:#9aa3b2}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
-  .chips-scroll{max-height:94px;overflow:auto;padding-right:4px}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;border:1px solid #dde2ec;background:#fff;cursor:pointer;font-size:12.5px;color:#4b5563;user-select:none;transition:all .15s;line-height:1.35}
-  .chip:hover{border-color:#9bb8f5;color:#2f6fed;background:#f7faff}
-  .chip.on{background:linear-gradient(180deg,#3d7cff,#2f6fed);border-color:#2f6fed;color:#fff;box-shadow:0 2px 6px rgba(47,111,237,.26)}
-  .chip.on:hover{color:#fff;background:linear-gradient(180deg,#3d7cff,#2f6fed)}
-  .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;flex:none}
-  .chip.on .dot{opacity:.95}
-  .chip.all{background:#fff;border-style:dashed}
-  .chip.all.on{background:#eef3ff;border-color:#2f6fed;border-style:solid;color:#2f6fed;box-shadow:none}
-  .actbtn{font-size:12px;padding:5px 11px;border-radius:8px;border:1px dashed #cfd6e4;background:#fff;color:#6b7280;cursor:pointer;transition:.15s;white-space:nowrap}
-  .actbtn:hover{color:#2f6fed;border-color:#2f6fed;background:#f7faff}
-  .search{padding:6px 10px;border:1px solid #d7dce5;border-radius:8px;font-size:12.5px;width:190px;outline:none;transition:.15s}
-  .search:focus{border-color:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.12)}
-  .selinfo{font-size:11.5px;color:#9aa3b2;margin-left:auto;white-space:nowrap}
-  .sep{width:1px;height:18px;background:#e5e9f0;margin:0 3px;flex:none}
-
-  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
-  .kpi .l{font-size:12px;color:#6b7280;margin-bottom:8px}
-  .kpi .v{font-size:23px;font-weight:700;letter-spacing:-.5px}
-  .kpi .d{font-size:11.5px;color:#9aa3b2;margin-top:6px;line-height:1.4}
-  .up{color:#0e9f6e}.down{color:#e02424}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-  .span2{grid-column:1/-1}
-  .card h3{font-size:14px;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .card h3 span.tip{font-size:11.5px;color:#9aa3b2;font-weight:400}
-  .chart{width:100%;height:auto;display:block;margin-top:10px}
-  text.ax{font-size:11px;fill:#9aa3b2}
-  text.lbl{font-size:11.5px;fill:#6b7280}
-  text.val{font-size:11.5px;fill:#374151;font-weight:600}
-  .legend{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:10px}
-  .legend span{font-size:12px;color:#6b7280;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:3px 8px;border-radius:6px;transition:.15s;user-select:none}
-  .legend span:hover{background:#f4f7fd}
-  .legend span.off{opacity:.38;text-decoration:line-through}
-  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
-  .legend b{color:#374151;font-weight:600}
-  .scroll{overflow-x:auto;margin-top:10px}
-  table{width:100%;border-collapse:collapse;font-size:12.5px}
-  th{background:#f8fafc;color:#6b7280;font-weight:600;padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #e8ecf3}
-  th:first-child,td:first-child{text-align:left}
-  td{padding:8px 10px;text-align:right;border-bottom:1px solid #f0f3f8;white-space:nowrap}
-  tr:hover td{background:#fafbfe}
-  td.h{text-align:center;border-radius:4px}
-  .insight{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 26px;margin-top:12px}
-  .insight div{font-size:13px;line-height:1.75;color:#374151;padding-left:14px;position:relative}
-  .insight div:before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:#2f6fed}
-  .insight b{color:#111827}
-  .note{font-size:12px;color:#9aa3b2;margin-top:14px;line-height:1.7}
-  .tabs{display:inline-flex;gap:6px;margin-left:8px}
-  .tab{font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid #d7dce5;background:#fff;cursor:pointer;color:#6b7280;transition:.15s}
-  .tab:hover{border-color:#9bb8f5;color:#2f6fed}
-  .tab.on{background:#eef3ff;border-color:#2f6fed;color:#2f6fed;font-weight:600}
-  .hint{font-size:11.5px;color:#9aa3b2;margin-top:8px}
-  #tip{position:fixed;display:none;background:rgba(17,24,39,.93);color:#fff;padding:6px 10px;border-radius:7px;font-size:12px;pointer-events:none;z-index:99;white-space:nowrap}
-  @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}.insight{grid-template-columns:1fr}}
-  @media (max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}.selinfo{display:none}}
-  .loader,.tools,#drop{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-  .loader{border:1px dashed #a8c0ed;justify-content:space-between;margin-bottom:16px}
-  #drop{flex-direction:column;align-items:start;gap:6px;cursor:pointer}
-  .tools,#drop span,#message{font-size:13px;color:#56647b}
-  #message{width:100%;border-top:1px solid #edf1f7;padding-top:10px;overflow-wrap:anywhere}
-  .tools input{width:76px}.tools button,.tools input,.tools select{font:inherit;padding:8px;border:1px solid #ced9ef;border-radius:8px;background:white;color:#2452a3}
-  .tools button{cursor:pointer}#choose{background:#245de0;color:white;padding:9px 18px}
-  .loader.over{background:#edf4ff}.card{min-width:0;overflow:auto}.chart{max-width:none}
-  [hidden]{display:none!important}
-</style>
+<link rel="stylesheet" href="../../shared-ui/tokens.css">
+<link rel="stylesheet" href="../../shared-ui/components.css">
+<link rel="stylesheet" href="sales.css">
 </head>
 <body>
 <div id="tip"></div>
+<header class="sales-header"><div class="bar">
+  <div class="brand"><div class="logo" aria-hidden="true"><span>J<b>·</b></span></div>
+    <div><small>JOURNAL WORKSPACE</small><h1>品类销售分析看板</h1></div>
+  </div>
+  <div class="top-actions">
+    <span class="local">本机处理</span>
+    <button id="template">下载模板</button><button id="demo">查看示例</button>
+    <button id="choose">＋ 导入文件</button><input id="files" type="file" hidden multiple accept=".xlsx,.csv,.html,.htm">
+  </div>
+</div></header>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>品类销售分析看板</h1>
-      <div class="sub" id="source">导入销售明细，比较平台、品类与每日趋势。</div>
+  <div class="heading">
+    <div><div class="eyebrow">数据工作区</div><h2>销售概览</h2>
+      <div class="sub" id="source"></div>
     </div>
     <div class="badge" id="rangeBadge">—</div>
-  </header>
-
+  </div>
   <section class="card loader">
- <div id="drop"><strong>导入销售数据</strong><span>拖入文件或点击选择 · 可多选合并 · 仅在本机处理</span></div>
- <div class="tools">
- <label>无年份时使用 <input id="year" type="number" min="1900" max="9999" title="用于没有年份的日期"></label>
- <label>默认金额单位 <select id="unit"><option value="10000">元</option><option value="1">万元</option></select></label>
- <button id="template">下载模板</button><button id="demo">查看示例</button>
- <button id="choose">选择文件</button><input id="files" type="file" hidden multiple accept=".xlsx,.csv,.html,.htm">
- </div>
- <div id="message" role="status">支持 Excel、CSV 和旧版看板 HTML。表头示例：日期、平台、大类、细分品类、销售额（元）。</div>
-</section>
+    <div id="drop"><strong>拖放文件到此处</strong><span>Excel、CSV 或旧版看板 HTML · 支持多选合并</span></div>
+    <div class="tools">
+      <label>缺省年份 <input id="year" type="number" min="1900" max="9999" title="用于没有年份的日期"></label>
+      <label>默认金额单位 <select id="unit"><option value="10000">元</option><option value="1">万元</option></select></label>
+    </div>
+    <div id="message" role="status"></div>
+  </section>
 <main id="board" hidden>
-<section class="card filters">
+  <section class="kpis" id="kpis"></section>
+  <details class="card filters" open><summary>数据筛选<span id="filterStatus"></span></summary>
     <div class="fgroup">
       <div class="frow">
         <span class="flabel"><i></i>主区间</span>
@@ -157,22 +79,22 @@
         <span class="selinfo" id="subInfo"></span>
       </div>
     </div>
-  </section>
+  </details>
 
-  <section class="kpis" id="kpis"></section>
+
 
   <section class="grid">
     <div class="card span2">
       <h3>多对象趋势对比
         <span class="tip">每个对象一条折线，逐日对比走势，不做加总</span>
         <span class="tabs" id="dimTabs">
-          <span class="tab on" data-dim="plat">按平台</span>
-          <span class="tab" data-dim="cat">按大类</span>
-          <span class="tab" data-dim="sub">按细分品类</span>
+          <button class="tab on" data-dim="plat">按平台</button>
+          <button class="tab" data-dim="cat">按大类</button>
+          <button class="tab" data-dim="sub">按细分品类</button>
         </span>
         <span class="tabs" id="modeTabs">
-          <span class="tab on" data-mode="daily">日销</span>
-          <span class="tab" data-mode="cum">累计</span>
+          <button class="tab on" data-mode="daily">日销</button>
+          <button class="tab" data-mode="cum">累计</button>
         </span>
       </h3>
       <div id="cmpChips" class="chips" style="margin-top:6px"></div>
@@ -202,9 +124,9 @@
       <h3>细分品类销售额排名
         <span class="tip">主区间，仅列有销售品类</span>
         <span class="tabs" id="subTabs">
-          <span class="tab on" data-n="15">Top15</span>
-          <span class="tab" data-n="30">Top30</span>
-          <span class="tab" data-n="0">全部</span>
+          <button class="tab on" data-n="15">Top15</button>
+          <button class="tab" data-n="30">Top30</button>
+          <button class="tab" data-n="0">全部</button>
         </span>
       </h3>
       <div id="c-sub"></div>
@@ -252,10 +174,12 @@ const dates = RAW.dates, plats = RAW.plats, rows = RAW.rows;
 const cats = [...new Set(rows.map(r => r.cat))];
 const subsOf = Object.create(null);
 cats.forEach(c => subsOf[c] = rows.filter(r => r.cat === c).map(r => r.sub));
-const PALETTE = ["#2f6fed","#e63946","#12b886","#f59f00","#9b5de5","#00b4d8","#e8590c","#6c757d","#d6336c","#20c997","#7048e8","#f76707"];
+let dark=document.documentElement.dataset.jwDark==="true";
+const palette = dark => dark ? ["#74d7a6","#82b6ff","#ffc47a","#da9af5","#ff888a","#44cbce","#fb9f75","#aabbd1","#fa9dcc","#ace07c","#a697ff","#f7df95"] : ["#217346","#3d72be","#c07722","#f59f00","#9b5de5","#00b4d8","#e8590c","#6c757d","#d6336c","#20c997","#7048e8","#f76707"];
+let PALETTE=palette(dark);
 const colors = names => Object.fromEntries(names.map((v,i)=>[v,PALETTE[i%PALETTE.length]]));
-const PLAT_COLORS=colors(plats), CAT_COLORS=colors(cats);
-const MAIN = "#2f6fed", CMP = "#9aa3b2";
+let PLAT_COLORS=colors(plats), CAT_COLORS=colors(cats);
+let MAIN = PALETTE[0], CMP = dark?"#acbacc":"#8193a4";
 
 let selPlats = new Set(plats);
 let selCats = new Set(cats);
@@ -268,6 +192,7 @@ let cmpHidden = new Set();
 
 const $ = id => document.getElementById(id);
 const n1 = x => (+x.toFixed(6)).toString();
+const compact = x => x.toLocaleString("zh-CN",{maximumFractionDigits:Math.abs(x)>=1?2:6});
 const pct = (a,b) => b > 0 ? ((a-b)/b*100) : null;
 const niceMax = v => {
   if (v <= 0) return 1;
@@ -350,7 +275,7 @@ function seriesOf(dim, key, r){
 }
 
 function multiLine(labels, series){
-  const W=Math.max(900,labels.length*48),H=400,pad={l:68,r:96,t:20,b:46};
+  const W=Math.max(1160,labels.length*48),H=350,pad={l:68,r:96,t:20,b:46};
   const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b, n=labels.length;
   const vis = series.filter(s=>!cmpHidden.has(s.key));
   let mx=0; vis.forEach(s=>s.data.forEach(v=>{if(v>mx)mx=v}));
@@ -379,13 +304,13 @@ function multiLine(labels, series){
     g+=`<circle cx="${X(n-1)}" cy="${Y(last)}" r="4" fill="${s.color}"/>`;
     g+=`<text x="${X(n-1)+8}" y="${Y(last)+4}" style="font-size:11px;fill:${s.color};font-weight:600">${s.label}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>900?W:0}px">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>1160?W:0}px">${g}</svg>`;
 }
 
 function lineChart(labels, series){
   labels=labels.slice();
   while(labels.length<Math.max(...series.map(s=>s.data.length)))labels.push("");
-  const W=Math.max(800,labels.length*48),H=320,pad={l:64,r:22,t:22,b:44};
+  const W=Math.max(1160,labels.length*48),H=320,pad={l:64,r:22,t:22,b:44};
   const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b, n=labels.length;
   let mx=0; series.forEach(s=>s.data.forEach(v=>{if(v>mx)mx=v}));
   const top = niceMax(mx||1);
@@ -411,7 +336,7 @@ function lineChart(labels, series){
       g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${si===0?3.6:3}" fill="#fff" stroke="${s.color}" stroke-width="2" data-tip="${(s.dates||labels)[i]}｜${s.name}：${n1(v)} 万"/>`;
     });
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>900?W:0}px">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>1160?W:0}px">${g}</svg>`;
 }
 
 function barChart(labels, series){
@@ -437,7 +362,7 @@ function barChart(labels, series){
       g+=`<rect x="${x}" y="${pad.t+ih-h}" width="${bw-2}" height="${h}" rx="3" fill="${s.color}" data-tip="${lb}｜${s.name}：${n1(v)} 万"/>`;
     });
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>900?W:0}px">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>1160?W:0}px">${g}</svg>`;
 }
 
 function hBarChart(items, opt){
@@ -451,7 +376,7 @@ function hBarChart(items, opt){
     const y=pad.t+rowH*i+6, h=rowH-15;
     const nm = it.name.length>12 ? it.name.slice(0,11)+"…" : it.name;
     g+=`<text x="${pad.l-12}" y="${y+h/2+4}" text-anchor="end" class="lbl">${nm}</text>`;
-    g+=`<rect x="${pad.l}" y="${y}" width="${bw}" height="${h}" rx="4" fill="#f1f4f9"/>`;
+    g+=`<rect x="${pad.l}" y="${y}" width="${bw}" height="${h}" rx="4" fill="var(--jw-bg)"/>`;
     const w=Math.max(bw*(it.value/mx), it.value>0?3:0);
     g+=`<rect x="${pad.l}" y="${y}" width="${w}" height="${h}" rx="4" fill="${it.color}" data-tip="${it.name}｜${n1(it.value)} 万${it.share?"（占 "+it.share+"%）":""}${it.g!==undefined&&it.g!==null?"｜环比 "+(it.g>=0?"+":"")+it.g.toFixed(1)+"%":""}"/>`;
     let tail = n1(it.value)+"万";
@@ -459,7 +384,7 @@ function hBarChart(items, opt){
     if(it.g!==undefined&&it.g!==null) tail += " · "+(it.g>=0?"+":"")+it.g.toFixed(1)+"%";
     g+=`<text x="${pad.l+w+10}" y="${y+h/2+4}" class="val">${tail}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>900?W:0}px">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>1160?W:0}px">${g}</svg>`;
 }
 
 function donutChart(items){
@@ -478,8 +403,8 @@ function donutChart(items){
     g+=`<path d="M${x1},${y1} A${r},${r} 0 ${la} 1 ${x2},${y2} L${xi1},${yi1} A${ir},${ir} 0 ${la} 0 ${xi2},${yi2} Z" fill="${it.color}" data-tip="${it.name}：${n1(it.value)} 万（${(it.value/sum*100).toFixed(1)}%）"/>`;
     ang+=a;
   });
-  g+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" style="font-size:12px;fill:#9aa3b2">合计</text>`;
-  g+=`<text x="${cx}" y="${cy+20}" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1f2937">${n1(sum)}万</text>`;
+  g+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" style="font-size:12px;fill:var(--jw-muted)">合计</text>`;
+  g+=`<text x="${cx}" y="${cy+20}" text-anchor="middle" style="font-size:19px;font-weight:700;fill:var(--jw-text)">${n1(sum)}万</text>`;
   const startY = Math.max(20, 150-(items.length*24)/2);
   items.forEach((it,i)=>{
     const y=startY+i*24;
@@ -487,11 +412,11 @@ function donutChart(items){
     g+=`<text x="348" y="${y}" class="lbl">${it.name}</text>`;
     g+=`<text x="720" y="${y}" text-anchor="end" class="val">${n1(it.value)}万 · ${(it.value/sum*100).toFixed(1)}%</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>900?W:0}px">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>1160?W:0}px">${g}</svg>`;
 }
 
 function stackChart(labels, series){
-  const W=Math.max(800,labels.length*48),H=330,pad={l:64,r:22,t:22,b:48};
+  const W=Math.max(1160,labels.length*48),H=330,pad={l:64,r:22,t:22,b:48};
   const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
   const totals=labels.map((_,i)=>series.reduce((a,s)=>a+s.data[i],0));
   const top=niceMax(Math.max(...totals,1));
@@ -513,7 +438,7 @@ function stackChart(labels, series){
     g+=`<text x="${cx}" y="${pad.t+ih+19}" text-anchor="middle" class="ax">${lb.slice(5)}</text>`;
   });
   g+=`<text x="${W-pad.r}" y="${H-10}" text-anchor="end" class="ax">日</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>900?W:0}px">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:${W>1160?W:0}px">${g}</svg>`;
 }
 
 function calcCmp(){
@@ -535,7 +460,7 @@ function renderMulti(){
   [...cmpSel].forEach(k=>{ if(!valid.has(k)) cmpSel.delete(k); });
   const box=$("cmpChips"); box.innerHTML="";
   list.forEach(it=>{
-    const s=document.createElement("span");
+    const s=document.createElement("button");
     s.className="chip"+(cmpSel.has(it.key)?" on":"");
     s.innerHTML='<span class="dot" style="background:'+it.color+';opacity:1"></span>'+it.label;
     s.dataset.key=it.key;
@@ -566,7 +491,7 @@ function renderMulti(){
   lg.innerHTML=series.map(s=>{
     const v=total(s);
     const avg=v/(s.data.length||1);
-    return `<span class="${cmpHidden.has(s.key)?"off":""}" data-key="${s.key}"><i style="background:${s.color}"></i>${s.label} <b>${n1(v)}万</b><span style="color:#9aa3b2">／日均 ${n1(avg)}万</span></span>`;
+    return `<span class="${cmpHidden.has(s.key)?"off":""}" data-key="${s.key}"><i style="background:${s.color}"></i>${s.label} <b>${n1(v)}万</b><span style="color:var(--jw-muted)">／日均 ${n1(avg)}万</span></span>`;
   }).join("");
   lg.onclick=e=>{
     const t=e.target.closest("span[data-key]"); if(!t) return;
@@ -594,6 +519,8 @@ function render(){
   $("catInfo").textContent=`已选 ${selCats.size}/${cats.length}`;
   $("subInfo").textContent=`已选 ${[...selSubs].filter(k=>selCats.has(k.split("|")[0])).length}`;
 
+  $("filterStatus").textContent=selPlats.size+" 个平台 · "+selCats.size+" 个大类 · "+$("subInfo").textContent.slice(2).trim()+" 个细分品类";
+  document.querySelectorAll(".quick").forEach(b=>b.classList.toggle("active",cur.e===dates.length-1 && +b.dataset.q===(cur.s===0?0:days)));
   const ca=byCat(cur), cb=byCat(cmp);
   const catItems=cats.filter(c=>selCats.has(c)).map(c=>({name:c,value:ca[c],color:CAT_COLORS[c],g:hasCmp?pct(ca[c],cb[c]):null})).sort((x,y)=>y.value-x.value);
   const sa=bySub(cur), sb=bySub(cmp);
@@ -606,7 +533,7 @@ function render(){
   const kpi=(l,v,d,cls)=>`<div class="card kpi"><div class="l">${l}</div><div class="v ${cls||""}">${v}</div><div class="d">${d||""}</div></div>`;
   $("kpis").innerHTML =
     kpi("区间销售额", n1(A.total)+"万", `${selPlats.size} 个平台 · ${selCats.size} 个大类`) +
-    kpi("日均销售额", n1(A.total/days)+"万", `共 ${days} 天`) +
+    kpi("日均销售额", compact(A.total/days)+"万", `共 ${days} 天`) +
     kpi("对比区间", hasCmp?n1(B.total)+"万":"—", hasCmp?`${dates[cmp.s]} — ${dates[cmp.e]}`:"未设置对比") +
     kpi("环比变化", g===null?"—":(g>=0?"+":"")+g.toFixed(1)+"%", hasCmp?`差额 ${A.total-B.total>=0?"+":""}${n1(A.total-B.total)} 万`:"需对比区间有数据", g===null?"":(g>=0?"up":"down")) +
     kpi("峰值日", dates[cur.s+peakIdx]||"—", `销售额 ${n1(peak)} 万`) +
@@ -690,7 +617,7 @@ function fillSel(){
 }
 
 function chip(text,on,attrs){
-  const s=document.createElement("span");
+  const s=document.createElement("button");
   s.className="chip"+(on?" on":"");
   s.innerHTML='<span class="dot"></span>'+text;
   Object.keys(attrs||{}).forEach(k=>s.dataset[k]=attrs[k]);
@@ -809,8 +736,16 @@ document.onmousemove=e=>{
   tip.style.left=Math.min(e.clientX+14,window.innerWidth-260)+"px";
   tip.style.top=(e.clientY+16)+"px";
 };
+window.themeObserver?.disconnect();
+window.themeObserver=new MutationObserver(()=>{
+  dark=document.documentElement.dataset.jwDark==="true";
+  PALETTE=palette(dark); PLAT_COLORS=colors(plats); CAT_COLORS=colors(cats);
+  MAIN=PALETTE[0]; CMP=dark?"#acbacc":"#8193a4";render();
+});
+window.themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-jw-dark"]});
 render();
 }
 </script>
+<script src="../../shared-ui/preferences.js"></script>
 </body>
 </html>

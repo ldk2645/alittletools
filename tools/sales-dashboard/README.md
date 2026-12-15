@@ -1,6 +1,10 @@
-# 品类销售分析看板 v1.0.0
+# 品类销售分析看板 v1.1.0
 
-[下载离线 HTML](https://github.com/ldk2645/alittletools/releases/download/sales-dashboard-v1.0.0/SalesDashboard.html)，保存后用 Chrome 或 Edge 打开。首次展示合成示例。文件在浏览器内存中处理，刷新后清除。
+[下载离线 HTML](https://github.com/ldk2645/alittletools/releases/download/sales-dashboard-v1.1.0/SalesDashboard.html)，保存后用 Chrome 或 Edge 打开。首次展示合成示例。文件在浏览器内存中处理，刷新后清除。
+
+## 界面与显示
+
+在顶栏「显示设置」切换浅色、深色或跟随系统，调整行密度和缩放比例。点击「数据筛选」可收起条件，仍然显示当前选中数量。Ctrl+O 选择文件，展开筛选后可按 Ctrl+F 查找细分品类。
 
 ## 导入
 

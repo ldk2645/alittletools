@@ -113,7 +113,7 @@ else window.addEventListener('DOMContentLoaded',()=>{
     ['杯具','餐具','台灯','落地灯','靠垫','收纳盒'].forEach((sub,j)=>
       samples.push(['2026-01-'+String(day).padStart(2,'0'),platform,['餐厨','照明','家居'][j>>1],sub,Math.round((12+7*Math.sin(day/2+i+j)+day*.6)*(5-i)*(j+2)*90)])));
   get('year').value=new Date().getFullYear();
-  const message=(msg,error=false)=>{get('message').textContent=msg;get('message').style.color=error?'#af3125':'#475875';};
+  const message=(msg,error=false)=>{get('message').textContent=msg;get('message').classList.toggle('error',error);};
   let busy=false;
   async function load(files){
     if(busy)return;
