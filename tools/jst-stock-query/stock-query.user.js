@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         聚水潭库存查询
 // @namespace    https://github.com/ldk2645/alittletools
-// @version      1.2.0
-// @description  批量查询商品库存（分仓），按商品名称和仓库筛选可用数，支持标记与导出
+// @version      1.3.0
+// @description  批量查询商品库存（分仓），按商品名称和仓库筛选可用数，支持商品折叠、前两仓、标记与导出
 // @match        https://src.erp321.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
 // @match        https://dailisrc.jushuitan.com/erp-web-group/erp-scm-goods/stockWmsInventoryManagement*
 // @run-at       document-idle
@@ -297,6 +297,13 @@
     .star[aria-pressed=true]{color:#a76100}
     :host([data-dark=true]) tr.marked td{background:#564621}
     :host([data-dark=true]) .star[aria-pressed=true]{color:#ffdc77}
+    .modes {display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+    .modes button,.product select {font:inherit;font-size:13px;padding:6px 9px;border-radius:6px}
+    .product select {max-width:100%;border:1px solid #94b8aa;background:white;color:#185c37}
+    .product td {vertical-align:middle;background:#f1f7f4;border-top:2px solid #c2dbce}
+    .product small {display:block;font-size:12px;margin-top:3px}
+    .panel .modes button[aria-pressed=true] {background:#11634f;color:white}
+    :host([data-dark=true]) .product td {background:#30493e}
     .feedback {font-size:13px;color:#457466}
     .list label {cursor:pointer}
     .panel .warehouses label {padding:3px}
@@ -326,6 +333,29 @@
     }));
   }
 
+  function productViews(rows, mode, overrides = new Map()) {
+    const products = new Map();
+    for (const item of rows) {
+      if (!products.has(item.code)) products.set(item.code, []);
+      products.get(item.code).push(item);
+    }
+    return [...products].map(([code, items]) => {
+      const selected = overrides.get(code) || mode;
+      const warehouses = new Map();
+      for (const item of items) {
+        const prior = warehouses.get(item.warehouse);
+        if (prior) prior.available += item.available;
+        else warehouses.set(item.warehouse, { ...item });
+      }
+      const ranked = [...warehouses.values()];
+      const total = ranked.reduce((sum, row) => sum + row.available, 0);
+      const details = selected === 'total' ? [] : selected === 'top'
+        ? ranked.sort((a,b) => b.available - a.available).slice(0, 2) : items;
+      return { code, name: items[0].name, selected, total, count: ranked.length, details,
+        stars: ranked.filter(r => r.marked).length };
+    });
+  }
+
   function mount(query, desktop) {
     if (document.getElementById('littletools-jst-stock')) return;
     const host = document.createElement('div');
@@ -346,6 +376,9 @@
             <div class="tools"><input type="search" placeholder="搜索仓库名称" aria-label="搜索仓库名称"><button class="show">全选匹配</button><button class="hide">隐藏匹配</button><button class="reset">恢复全部</button></div>
             <div class="list"></div>
           </details>
+          <div class="modes" role="group" aria-label="统一设置所有商品">
+            <button data-mode="all">全部展开</button><button data-mode="total">全部折叠 · 总量</button><button data-mode="top">部分折叠 · 前两仓</button>
+          </div>
           <div class="bar"><label><input type="checkbox" class="only">只看标记</label><button class="download">导出 CSV</button><small class="count"></small></div>
           <p class="feedback" role="status"></p>
         </div>
@@ -377,15 +410,24 @@
     const results = el('.results'), only = el('.only'), search = el('input[type=search]');
     const feedback = text => { el('.feedback').textContent = text; };
     const storageKey = 'journal.stock.rows.v1';
+    let mode = 'all';
+    const overrides = new Map();
+    const modes = {all:'展开',total:'只看总量',top:'前两仓'};
+    for (const button of root.querySelectorAll('[data-mode]')) button.onclick = () => {
+      mode = button.dataset.mode;
+      overrides.clear();
+      save(); draw();
+    };
     let hidden = new Set(), marked = new Set(), groups = [], warehouses = [], matches = [];
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      if (Object.hasOwn(modes, saved.mode)) mode = saved.mode;
       hidden = new Set(saved.hidden);
       marked = new Set(saved.marked);
     } catch { feedback('无法读取本机筛选和标记。'); }
     function save() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({hidden:[...hidden], marked:[...marked]}));
+        localStorage.setItem(storageKey, JSON.stringify({mode, hidden:[...hidden], marked:[...marked]}));
         feedback('');
       } catch { feedback('本机存储不可用，更改仅本页有效。'); }
     }
@@ -442,7 +484,40 @@
       body.replaceChildren();
       exportRows = [['商品名称','仓库名称','可用数','标记']];
       let focus;
-      for (const item of rows) {
+      const products = productViews(rows, mode, overrides);
+      for (const button of root.querySelectorAll('[data-mode]')) {
+        button.setAttribute('aria-pressed', String(!overrides.size && mode === button.dataset.mode));
+      }
+      for (const product of products) {
+        const {code, name, selected, count, stars, total, details} = product;
+        const head = body.insertRow();
+        head.className = 'product';
+        const title = head.insertCell(), info = document.createElement('small');
+        info.textContent = code + ' · ' + count + ' 仓' + (stars ? ' · ★ ' + stars : '');
+        const strong = document.createElement('strong');
+        strong.textContent = name;
+        title.append(strong, info);
+        const picker = document.createElement('select');
+        picker.setAttribute('aria-label', name + ' ' + code + ' 折叠方式');
+        for (const [value,label] of Object.entries(modes)) picker.add(new Option(label,value));
+        picker.value = selected;
+        picker.onchange = () => {
+          if (picker.value === mode) overrides.delete(code);
+          else overrides.set(code,picker.value);
+          feedback(''); draw('product:' + code);
+        };
+        head.insertCell().append(picker);
+        if (focusKey === 'product:' + code) focus = picker;
+        const sum = head.insertCell();
+        sum.className = total < 0 ? 'qty negative' : 'qty';
+        sum.textContent = total.toLocaleString('zh-CN', {maximumFractionDigits:20});
+        const caption = document.createElement('small');
+        caption.textContent = '仓库合计';
+        sum.prepend(caption);
+        if (selected === 'total') exportRows.push([name,'合计（' + count + ' 仓）',total,stars ? stars + ' 仓已标记' : '']);
+        for (const item of details) appendDetail(item);
+      }
+      function appendDetail(item) {
         const row = body.insertRow(), cell = row.insertCell(), star = document.createElement('button');
         row.classList.toggle('marked', item.marked);
         star.className = 'star'; star.textContent = item.marked ? '★' : '☆';
@@ -464,7 +539,7 @@
       }
       const excluded = warehouses.filter(w => hidden.has(w)).length;
       el('.warehouses summary').textContent = '仓库筛选 · 已显示 ' + (warehouses.length-excluded) + ' / ' + warehouses.length;
-      el('.count').textContent = '显示 ' + rows.length + ' 条 · 已标记 ' + rows.filter(r => r.marked).length + ' 条';
+      el('.count').textContent = products.length + ' 个商品 · 导出 ' + (exportRows.length-1) + ' 行';
       copy.disabled = el('.download').disabled = !rows.length;
       if (!rows.length) {
         const note = body.insertRow().insertCell();
@@ -473,6 +548,7 @@
       focus?.focus({preventScroll:true});
     }
     function render(data, errors) {
+      overrides.clear();
       groups = data;
       warehouses = [...new Set(groups.flatMap(g => g.rows.map(r => r.warehouse)))].sort((a,b) => a.localeCompare(b,'zh-CN'));
       const notes = groups.filter(g => !g.rows.length).map(g => g.code + '：' + (errors.get(g.code) || (g.matched ? '各仓可用数均为 0' : '未查到商品库存记录')));
@@ -505,7 +581,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { stockView, formatRows, availableNumber, parseCodes, resultsFor, stockBatches };
+    module.exports = { productViews, stockView, formatRows, availableNumber, parseCodes, resultsFor, stockBatches };
   } else if (stockOrigins.has(location.origin) && location.pathname.replace(/\/$/, '') === stockPath) {
     const ready = () => {
       if (!document.body) return false;
