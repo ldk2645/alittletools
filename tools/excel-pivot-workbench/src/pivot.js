@@ -1,3 +1,4 @@
+import { calendarDay, matchesDate } from './dates.js';
 import { fail, toNumber } from './workbooks.js';
 
 const aggregates = new Set(['sum', 'count', 'distinct', 'avg', 'min', 'max']);
@@ -18,10 +19,18 @@ export function validateConfig(data, raw) {
     if (!data.headers.includes(f.field) || !['eq', 'ne', 'contains', 'gte', 'lte', 'empty', 'notempty'].includes(f.op)) throw fail('筛选条件无效。');
     if (['gte', 'lte'].includes(f.op) && toNumber(f.value) === null) throw fail('数值筛选需要填写有效数字。');
   }
-  return { rows, column, aggregation, metric, filters };
+  const config = { rows, column, aggregation, metric, filters };
+  if (raw.dateRange != null) {
+    const { field, start = '', end = '' } = raw.dateRange;
+    if (!data.headers.includes(field)) throw fail('找不到日期字段，请重新选择或清除日期筛选。');
+    if (![start, end].every(v => v === '' || (typeof v === 'string' && calendarDay(v, field) === v))) throw fail('日期无效，请使用年-月-日。');
+    if (start && end && start > end) throw fail('开始日期不能晚于结束日期。');
+    if (start || end) config.dateRange = { field, start, end };
+  }
+  return config;
 }
 
-export function applyFilters(records, filters) {
+export function applyFilters(records, filters, dateRange, stats) {
   return records.filter(r => filters.every(f => {
     const v = r[f.field] ?? '', value = f.value ?? '';
     switch (f.op) {
@@ -34,7 +43,7 @@ export function applyFilters(records, filters) {
       case 'lte': return toNumber(v) !== null && toNumber(v) <= toNumber(value);
       default: return false;
     }
-  }));
+  }) && matchesDate(r, dateRange, stats));
 }
 
 function state() { return { count: 0, sum: 0, valid: 0, min: Infinity, max: -Infinity, unique: new Set() }; }
@@ -57,7 +66,8 @@ export const groupKey = (record, fields) => JSON.stringify(fields.map(f => label
 
 export function buildPivot(data, raw) {
   const config = validateConfig(data, raw);
-  const records = applyFilters(data.records, config.filters);
+  const dates = { missing: 0 };
+  const records = applyFilters(data.records, config.filters, config.dateRange, dates);
   const groups = new Map(), columns = new Map(); const grand = state(); let invalid = 0, blanks = 0;
   for (const record of records) {
     const rk = groupKey(record, config.rows);
@@ -78,6 +88,7 @@ export function buildPivot(data, raw) {
     total: value(g.total, config.aggregation), recordCount: g.total.count }));
   result.sort((a, b) => (b.total ?? -Infinity) - (a.total ?? -Infinity) || a.key.localeCompare(b.key, 'zh-CN'));
   const warnings = [...data.warnings];
+  if (dates.missing) warnings.push(`「${config.dateRange.field}」有 ${dates.missing} 条明细日期为空或无效，已排除。`);
   if (invalid || blanks) warnings.push(`统计字段中 ${invalid} 条非数字、${blanks} 条空值未参与数值计算；请在明细中核查。`);
   if (['应付金额', '已付金额'].includes(config.metric)) warnings.push('订单金额可能在商品明细中重复。按金额求和前，请确认每行金额的含义；本工具不会自动去重订单金额。');
   return { config, rows: result, columns: keys.map(k => ({ key: k, label: k === '__all__' && !config.column ? '汇总值' : k || '（空白）', total: value(columns.get(k), config.aggregation) })),

@@ -1,3 +1,4 @@
+import { date1904, dateStats } from './dates.js';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { createHash } from 'node:crypto';
@@ -112,7 +113,7 @@ export async function parseFiles(inputs) {
       const hasPivot = headers.some(v => /^(求和项|计数项|平均值项|总计|行标签|列标签)/.test(v)) || sheet.pivotTables?.length > 0;
       const detail = headers.includes('内部订单号') || (headers.includes('商品名称') && headers.includes('数量'));
       const usable = matrix.slice(headerRow).filter(r => r?.some(v => v !== '' && v != null)).length;
-      file.sheets.push({ id: `s${si}`, name: sheet.name, matrix, headerRow, headers, rowCount: usable,
+      file.sheets.push({ id: `s${si}`, name: sheet.name, matrix, date1904: !!workbook.properties.date1904, headerRow, headers, rowCount: usable,
         kind: hasPivot ? 'pivot' : detail ? 'detail' : 'table', hidden: sheet.state !== 'visible', score: (hasPivot ? -1000 : detail ? 1000 : 0) + usable });
     }
     files.push(file);
@@ -152,6 +153,7 @@ export function selectRows(dataset, selections) {
       record['来源文件'] = file.name.replace(/\.xlsx$/i, '');
       record['来源工作表'] = sheet.name;
       record['原始行号'] = i + 1;
+      if (sheet.date1904) record[date1904] = true;
       records.push(record);
     }
   }
@@ -174,6 +176,7 @@ export function schema(data) {
     const values = data.records.map(r => r[name]).filter(v => v !== '' && v != null);
     const isId = /订单|编码|单号|条码|电话|手机|原始行号/.test(name);
     const numeric = !isId && values.length > 0 && values.every(v => toNumber(v) !== null);
-    return { name, numeric, examples: [...new Set(values.map(String))].slice(0, 3), empty: data.records.length - values.length };
+    const dates = dateStats(data.records, name);
+    return { name, numeric, ...(dates && { dates }), examples: [...new Set(values.map(String))].slice(0, 3), empty: data.records.length - values.length };
   }), recordCount: data.records.length, warnings: data.warnings, preview: data.records.slice(0, 8) };
 }

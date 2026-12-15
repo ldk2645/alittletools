@@ -23,11 +23,11 @@
           <div class="field-block"><label class="field-label" for="row0">行分组 <span>最多 3 个</span></label><div id="rowFields"></div><button type="button" id="addRowBtn" class="text-button">＋ 添加行字段</button></div>
           <div class="field-block"><label class="field-label" for="columnField">列对比</label><select id="columnField"></select></div>
           <div class="field-block two-fields"><div><label class="field-label" for="metricField">统计字段</label><select id="metricField"></select></div><div><label class="field-label" for="aggregation">汇总方式</label><select id="aggregation"><option value="sum">求和</option><option value="count">记录数</option><option value="distinct">去重计数</option><option value="avg">平均值</option><option value="min">最小值</option><option value="max">最大值</option></select></div></div>
-          <div class="filter-section"><div class="section-label"><h3>数据筛选</h3><button type="button" id="addFilterBtn" class="text-button">＋ 添加条件</button></div><div id="filters"></div><p id="noFilters" class="helper">当前统计全部明细，可按状态、仓库或其他字段筛选。</p></div>
+          <div class="filter-section"><div class="section-label"><h3>数据筛选</h3><button type="button" id="addFilterBtn" class="text-button">＋ 添加条件</button></div><div id="filters"></div><p id="noFilters" class="helper">可按状态、仓库等字段进一步筛选。</p></div>
           <div class="config-bottom"><p class="helper">数值运算忽略空白和非数字。各文件可使用不同的透视设置。</p><button type="button" id="generateBtn" class="button primary">应用设置</button></div>
         </fieldset>
       </aside>
-      <div class="workspace-tools card"><button id="productTools" class="button secondary" aria-haspopup="dialog"><i class="funnel" aria-hidden="true"></i>商品筛选</button><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="查找商品、规格或备注" aria-label="查找结果"></label><select id="markFilter" aria-label="筛选登记状态"><option value="all">全部登记状态</option><option value="none">未登记</option><option value="registered">已登记</option></select><select id="sortField" aria-label="结果排序"><option value="desc">汇总值从高到低</option><option value="asc">汇总值从低到高</option><option value="name">名称顺序</option></select><label class="heat-control"><input id="heatToggle" type="checkbox" checked> 数值深浅</label></div>
+      <div class="workspace-tools card"><button id="productTools" class="button secondary" aria-haspopup="dialog"><i class="funnel" aria-hidden="true"></i>商品筛选</button><button type="button" id="dateTools" class="button secondary" aria-haspopup="dialog" aria-controls="dateDialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg><span id="dateLabel">日期筛选</span></button><label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="查找商品、规格或备注" aria-label="查找结果"></label><select id="markFilter" aria-label="筛选登记状态"><option value="all">全部登记状态</option><option value="none">未登记</option><option value="registered">已登记</option></select><select id="sortField" aria-label="结果排序"><option value="desc">汇总值从高到低</option><option value="asc">汇总值从低到高</option><option value="name">名称顺序</option></select><label class="heat-control"><input id="heatToggle" type="checkbox" checked> 数值深浅</label></div>
       <div id="bulkBar" class="bulk-bar" hidden><span id="selectedCount"></span><select id="bulkStatus" aria-label="批量登记状态"><option value="registered">已登记</option><option value="none">未登记</option></select><button id="bulkApply" class="button small secondary">应用状态</button><button id="clearSelection" class="text-button">取消选择</button></div>
       <div class="results-caption"><span id="resultCaption">各文件对应的透视表</span><span class="registration-legend"><i class="legend-dot"></i>未登记 <i class="legend-dot registered"></i>已登记</span></div>
       <div id="cardsContainer" class="results-list" aria-live="polite"></div>
@@ -36,6 +36,28 @@
     </section>
     <details id="migration" class="card"><summary>迁移登记与备注</summary><p>浏览器和内置窗口分别保存登记。先在旧浏览器原地址导出，再在目标窗口导入。已有集合跳过；本页可撤回最近一次新增。</p><button type="button" data-export>导出备份</button><label>导入备份 <input type="file" accept=".json" aria-label="导入登记备份"></label><button data-undo>撤回本次导入</button><output role="status"></output></details><script type="module" src="/migration.js"></script><footer class="app-footer"><span>JOURNAL <b>·</b> EXCEL WORKSPACE</span><span>文件在本机处理 · 登记记录保存在当前浏览器</span></footer>
   </main>
+  <dialog id="dateDialog" aria-labelledby="dateTitle">
+    <form id="dateForm">
+      <div class="dialog-header"><div><h2 id="dateTitle">日期筛选</h2><p class="dialog-subtitle" id="dateScope"></p></div><button type="button" class="close-dialog icon-button" aria-label="关闭日期筛选">×</button></div>
+      <fieldset id="dateFields">
+        <label class="field-label" for="dateField">日期字段</label>
+        <select id="dateField"></select>
+        <p id="dateInfo" class="helper" role="status"></p>
+        <div class="date-shortcuts">
+          <button type="button" data-days="1">最新一天</button>
+          <button type="button" data-days="7">近 7 天</button>
+          <button type="button" data-days="30">近 30 天</button>
+        </div>
+        <div class="date-inputs">
+          <label class="field-label">开始日期<input id="dateStart" type="date" min="1000-01-01" max="9999-12-31"></label>
+          <label class="field-label">结束日期<input id="dateEnd" type="date" min="1000-01-01" max="9999-12-31"></label>
+        </div>
+        <p class="helper">包含首尾两天，留空的一端不限日期。快捷范围按数据中的最新日期计算。</p>
+      </fieldset>
+      <p id="dateError" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" id="dateClear" class="text-button">清除日期</button><button type="submit" id="dateApply" class="button primary">应用筛选</button></div>
+    </form>
+  </dialog>
   <dialog id="productDialog" aria-labelledby="productTitle">
     <div class="dialog-header"><div><h2 id="productTitle">商品筛选</h2><p class="dialog-subtitle">勾选要显示的商品。取消勾选会从统计和导出中隐藏该商品。</p></div><button type="button" class="close-dialog icon-button" aria-label="关闭商品筛选">×</button></div>
     <fieldset id="productFieldset">
