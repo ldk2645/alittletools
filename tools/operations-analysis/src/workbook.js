@@ -43,11 +43,31 @@ function number(text,field,line) {
   return Math.round(x);
 }
 
+const orderFields={id:'内部订单号',shop:'店铺名称',platform:'平台站点',date:'付款日期',status:'状态',sku:'商品编码',name:'商品名称',spec:'颜色及规格',q:'数量',s:'商品金额',gift:'是否赠品'};
+export function excludeOrder(status,gift,paid){
+  if(/取消|作废|关闭|退货|退款/.test(status))return '取消或关闭';
+  if(/^(是|1|true|赠品)$/i.test(gift))return '赠品';
+  if(!paid||/未付款|待付款|待支付|未支付/.test(status))return '未付款或缺付款日期';
+  if(!['已付款待审核','已付款','待审核','已审核','待发货','发货中','已发货','已完成','交易成功','已签收'].includes(status))return '异常或未识别状态';
+  if(!['否','0','false',''].includes(gift.toLowerCase()))return '赠品标识不明';
+  return '';
+}
 function makeCollector(is1904) {
+  let orders=false;
+  const skipped={};
   const head=new Map(), groups=new Map(), warnings=new Set();
   let fields={}, columns, count=0;
   function row(data,n) {
     if (!data.size) return;
+    if(!columns && n<=24){
+      const header=new Map([...data].map(([k,v])=>[normalize(v),k]));
+      if(Object.values(orderFields).every(v=>header.has(v))){
+        orders=true;
+        fields=Object.fromEntries(Object.entries(orderFields).map(([k,v])=>[k,header.get(v)]));
+        columns=new Set(Object.values(fields));
+        return;
+      }
+    }
     if(!columns){
       if(n>24)return;
       const looksLikeData=fields.date && (calendar(data.get(fields.date),is1904) ||
@@ -67,15 +87,22 @@ function makeCollector(is1904) {
     }
     const val=k=>clean(data.get(fields[k]));
     if(![...data.values()].some(clean))return;
+    if(orders){
+      if(!val('id')&&!val('sku'))return;
+      const reason=excludeOrder(val('status'),val('gift'),val('date'));
+      if(reason){skipped[reason]=(skipped[reason]||0)+1;return}
+    }
     if(['小计','合计','总计'].includes(val('date'))){warnings.add('已排除日期列标为合计或小计的行');return;}
     const date=calendar(val('date'),is1904);
     if(!date)fail('第 '+n+' 行日期缺失或无效，无法分配到具体日期。');
-    const [owner,platform,shop,name,spec,sku,type]=['owner','platform','shop','name','spec','sku','type'].map(val);
+    const owner=orders?'订单明细':val('owner'),type=orders?'正向订单':val('type');
+    const [platform,shop,name,spec,sku]=['platform','shop','name','spec','sku'].map(val);
     if(!sku || !name)fail('第 '+n+' 行缺少商品编码或名称，请补齐后重试。');
     if(!owner||!platform)warnings.add('缺少经营者或平台的行归到“未标注”');
     if(!shop)warnings.add('缺少店铺的行归到“未标注”');
-    const q=number(val('q'),'q',n),s=number(val('s'),'s',n),profit=number(val('profit'),'profit',n);
-    if(profit===null)warnings.add('部门毛利有缺失，涉及的合计显示为 —');
+    const q=number(val('q'),'q',n),s=number(val('s'),'s',n),profit=orders?null:number(val('profit'),'profit',n);
+    if(orders&&(q<=0||s<0))fail('第 '+n+' 行数量或商品金额异常，请核对订单。');
+    if(!orders&&profit===null)warnings.add('部门毛利有缺失，涉及的合计显示为 —');
     if(!['正向订单','逆向订单','调整列'].includes(type))warnings.add('未识别的订单标识归到其他调整，仍计入净额');
     const key=JSON.stringify([date,owner,platform,shop]);
     if(!groups.has(key))groups.set(key,{key,date,owner:owner||'未标注',platform:platform||'未标注',shop:shop||'未标注',rows:new Map(),count:0});
@@ -90,13 +117,14 @@ function makeCollector(is1904) {
     count++;g.count++;
   }
   function finish(){
+    if(orders&&!count)fail('订单表没有可统计的已付款商品，请检查订单状态、付款日期和赠品标识。');
     if(!count)return null;
     for(const g of groups.values()){
       g.rows=[...g.rows.values()];
       const sorted=g.rows.map(r=>JSON.stringify(r)).sort();
       g.hash=createHash('sha256').update(JSON.stringify(sorted)).digest('hex');
     }
-    return {groups:[...groups.values()],count,warnings:[...warnings]};
+    return {orders,skipped,groups:[...groups.values()],count,warnings:[...warnings]};
   }
   return {row,finish,get columns(){return columns}};
 }
@@ -122,6 +150,7 @@ async function strings(entry,budget) {
   if(entry)await xml(entry,{
     opentag(n){if(tag(n)==='si')value='';if(tag(n)==='t')inText=true},
     text(t){if(inText)value+=t},
+    cdata(t){if(inText)value+=t},
     closetag(n){if(tag(n)==='t')inText=false;if(tag(n)==='si')items.push(value)}
   },budget);
   return items;
@@ -143,6 +172,7 @@ async function sheet(entry,sst,mode,budget){
       if(key && (t==='t'||t==='v'))capturing=true;
     },
     text(t){if(capturing)value+=t},
+    cdata(t){if(capturing)value+=t},
     closetag(n){
       const t=tag(n);
       if(t==='t'||t==='v')capturing=false;
@@ -185,10 +215,10 @@ export async function readWorkbook(bytes,password='') {
       if(!targets.has(id))continue;
       const part=await sheet(zip.file(targets.get(id)),sst,mode,budget);
       if(!part)continue;
-      if(report)fail('同一文件有多个绩效明细页，请拆成独立文件后一起导入，以便核查重复范围。');
+      if(report)fail('同一文件有多个明细页，请拆成独立文件后导入，以便核查重复范围。');
       report=part;
     }
-    if(!report)fail('没有读到绩效明细。请核对日期、四级经营者、平台、商品名称、编码、订单标识、销量和销售额列。');
+    if(!report)fail('未识别绩效明细或订单表。订单表需含内部订单号、店铺名称、平台站点、付款日期、状态、商品编码、商品名称、颜色及规格、数量、商品金额和是否赠品。');
     return report;
   }catch(e){
     if(e instanceof InputError)throw e; if(process.env.DEBUG_IMPORT)console.error(e);

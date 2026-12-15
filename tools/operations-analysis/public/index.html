@@ -28,7 +28,7 @@
       <div class="paper"><svg viewBox="0 0 110 90" fill="none"><path d="M13 22h84M13 42h84M13 62h84" stroke="#e2ebe6" stroke-width="1.4"/><path d="M22 70V57M44 70V47M66 70V52M88 70V37" stroke="#8cd7b5" stroke-width="13" stroke-linecap="round"/><path d="m18 40 26-16 22 9 24-20M78 13h12v12" stroke="#0c805b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
       <div class="file">X</div>
     </div>
-    <h2>导入绩效明细，查看商品销售变化</h2>
+    <h2>导入绩效明细或订单表，查看商品销售变化</h2>
     <p>将一份或多份 Excel 拖到这里，也可以在文件夹中多选。</p>
     <button class="primary pick large"><i data-icon="upload"></i>选择 Excel 文件</button>
     <small>支持 .xlsx，单个文件最大 40 MB。加密表优先尝试文件名末六位数字。</small>
@@ -36,7 +36,7 @@
   <div class="guide">
     <div><i data-icon="date"></i><strong>按日期对比</strong><p>对比两天的表现，或查看一段时间与上期的差异。</p></div>
     <div><i data-icon="box"></i><strong>从型号查到规格</strong><p>按 SPU 看型号，切到 SKU 比较同款不同规格。</p></div>
-    <div><i data-icon="chart"></i><strong>拆解销售额变化</strong><p>区分正向销量、均价和退货的影响，关注毛利变化。</p></div>
+    <div><i data-icon="chart"></i><strong>拆解销售额变化</strong><p>按付款日期看订单销售，按绩效日期看净额和毛利。</p></div>
   </div>
   <p class="private"><i data-icon="lock"></i>仅在本机处理，关闭或刷新后清空本次数据。</p>
 </section>
@@ -101,7 +101,7 @@
   </div>
 </section>
 </main>
-<div id="drag" hidden>松开鼠标，导入绩效明细</div>
+<div id="drag" hidden>松开鼠标，导入绩效明细或订单表</div>
 <div id="toast" role="status" hidden></div>
 <dialog id="modal"><div class="modalhead"><h2 id="heading"></h2><button aria-label="关闭" id="close" class="plain"><i data-icon="close"></i></button></div><div id="content"></div><div id="foot"></div></dialog>
 <dialog id="loading"><div class="loader"></div><strong id="progress"></strong><p id="progressFile"></p></dialog>

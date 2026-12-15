@@ -1,6 +1,12 @@
-# 运营数据分析 v1.0.0
+# 运营数据分析 v1.1.0
 
-[下载 Windows 版](https://github.com/ldk2645/alittletools/releases/tag/operations-analysis-v1.0.0)，双击 EXE 即可使用。需要 Windows x64 和 Microsoft Edge WebView2 Runtime。EXE 内置 Node.js、Excel 读取组件和 ECharts。无需单独安装 Node.js 或启动 Excel。
+[下载 Windows 版](https://github.com/ldk2645/alittletools/releases/tag/operations-analysis-v1.1.0)，双击 EXE 即可使用。需要 Windows x64 和 Microsoft Edge WebView2 Runtime。EXE 内置 Node.js、Excel 读取组件和 ECharts。无需单独安装 Node.js 或启动 Excel。
+
+## 订单表导入
+
+可直接选择一份或多份订单导出表。按付款日期、平台站点和店铺名称汇总数量及商品金额。商品编码对应 SKU，颜色及规格用于展示，商品名称对应 SPU。订单金额可能与整单已付金额不同。默认展示全部平台。
+
+纳入已付款待审核、已付款、待审核、已审核、待发货、发货中、已发货、已完成、交易成功和已签收状态，排除赠品和无付款日期的行。文件管理显示排除原因。订单口径不计算毛利或售后净额。请勿混合导入绩效表和订单表，切换类型先清空本次数据。同店同日请使用完整导出。
 
 ## 第一次使用
 

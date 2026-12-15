@@ -1,7 +1,7 @@
 const keys=['q','s','fq','fs','rq','rs','returns','profit','lines'];
 export const fmt=(x,d=0)=>x==null?'—':x.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
 export const amount=x=>x==null?'—':fmt(x/10000,2);
-export const show=(x,k)=>k==='q'?fmt(x):amount(x);
+export const show=(x,k)=>k==='q'||k==='lines'?fmt(x):amount(x);
 export const signed=(x,k)=>x==null?'—':(x>0?'+':'')+show(x,k);
 export const rate=(v,p)=>v==null||p==null||p<=0?null:(v-p)/p;
 export const percent=x=>x==null?'—':(x>0?'+':'')+fmt(x*100,1)+'%';
@@ -145,6 +145,19 @@ export function insights(v) {
   const {now:a,prev:b,cum:c,delta:d}=v.overall;
   const parts=[];
   const insert=(title,body)=>parts.push({title,body});
+  if(v.f.orders){
+    const top=[...v.rows].sort((x,y)=>y.cum.s-x.cum.s)[0];
+    insert('区间销售表现','已覆盖日期合计 '+fmt(c.q)+' 件，商品金额 '+amount(c.s)+' 元。'+(top?top.label+' 金额最高，合计 '+amount(top.cum.s)+' 元。':''));
+    if(!v.canCompare){
+      insert('商品均价','按商品金额除以数量计算，区间均价为 '+amount(c.avg)+' 元。优惠分摊可能造成商品金额与整单实付不同。');
+      insert('对比范围','缺少可比日期，请追加订单表。可按平台和店铺筛选，查看各规格的销售构成。');
+    }else{
+      const bridge=decompose(a,b),r=strongest(v.rows,'s',d.s<0?-1:1);
+      insert('商品金额'+change(d.s),'订单销量'+change(d.q,'件')+'。'+(bridge?'销量影响 '+signed(bridge.volume,'s')+' 元，均价和结构影响 '+signed(bridge.price,'s')+' 元。':'件数不足，暂不拆解量价。'));
+      insert('重点商品',r?clipped(r.label)+' 金额'+change(r.delta.s)+'，销量从 '+fmt(r.prev.q)+' 件变为 '+fmt(r.now.q)+' 件。请核对规格占比和成交价。':'商品金额无变化。');
+    }
+    return parts;
+  }
   if(!v.canCompare){
     const top=[...v.rows].sort((x,y)=>y.cum.s-x.cum.s)[0];
     if(top&&top.cum.s>0)insert('销售额最高的商品',top.label+' 净售 '+fmt(top.cum.q)+' 件，净销售额 '+money(top.cum.s)+'。');
