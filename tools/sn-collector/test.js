@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {Store,validate}=require('./engine');
-const {writeBook}=require('./export');
+const {writeBook,savePath,saveError,exportSelection}=require('./export');
 const ExcelJS=require('./vendor/exceljs.min.js');
 
 async function main(){
@@ -49,6 +49,26 @@ async function main(){
   const options={file,batch:1,last,destination:path.join(folder,'test.xlsx')};
   assert.equal(await writeBook(options),n);
   await assert.rejects(writeBook(options),/文件已存在/);
+  assert.equal(savePath('D:\\其他位置\\目录 1','导出 A'),'D:\\其他位置\\目录 1\\导出 A.xlsx');
+  assert.equal(savePath('\\\\server\\share','SN'),'\\\\server\\share\\SN.xlsx');
+  for(const name of ['..\\x','NUL','X:','a/b','file|name','CON.txt','']) assert.throws(()=>savePath('D:\\test',name));
+  assert.throws(()=>savePath('relative','file'));
+  const custom=path.join(folder,'其他目录 02');
+  fs.mkdirSync(custom);
+  const dest={file,batch:1,last,folder:custom,name:'汇总 02'};
+  await assert.rejects(exportSelection({...dest,folder:path.join(custom,'不存在')}),{code:'ENOENT'});
+  const original=fs.openSync;
+  try {
+    fs.openSync=function(f,...args){
+      if(f===path.join(custom,'汇总 02.xlsx')) throw Object.assign(Error('permission'),{code:'EACCES'});
+      return original.call(fs,f,...args);
+    };
+    await assert.rejects(exportSelection(dest),err=>saveError(err).includes('拒绝写入'));
+  } finally { fs.openSync=original; }
+  assert.deepEqual(fs.readdirSync(custom),[]);
+  assert.equal((await exportSelection(dest)).count,n);
+  assert.deepEqual(fs.readdirSync(custom),['汇总 02.xlsx']);
+  await assert.rejects(exportSelection(dest),/已存在/);
   const wb=new ExcelJS.Workbook();
   await wb.xlsx.load(fs.readFileSync(options.destination));
   const sheet=wb.worksheets[0];

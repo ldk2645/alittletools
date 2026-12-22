@@ -76,6 +76,20 @@
 <dialog id="dialog">
   <h2 id="topic"></h2>
   <div id="content"></div>
+  <section id="locations" hidden>
+    <label for="scope">导出范围</label>
+    <select id="scope"><option value="one"></option><option value="all"></option></select>
+    <div class="bar"><label for="folder">保存文件夹</label>
+      <div class="actions"><button class="link" id="desktop">桌面</button><button class="link" id="program">程序目录</button></div>
+    </div>
+    <div class="folderRow">
+      <input id="folder" placeholder="选择文件夹，或粘贴完整路径" autocomplete="off" spellcheck="false">
+      <button id="browse">选择文件夹…</button>
+    </div>
+    <label for="filename">文件名</label>
+    <div class="folderRow"><input id="filename" autocomplete="off" spellcheck="false"><span>.xlsx</span></div>
+    <div id="saveNotice" role="alert"></div>
+  </section>
   <div class="actions"><button id="cancel">取消</button><button id="other">导出全部批次</button><button id="ok" class="primary">确定</button></div>
 </dialog>
 <script>/*JS*/</script>

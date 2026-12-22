@@ -2,7 +2,30 @@
 const ExcelJS=require('./vendor/exceljs.min.js');
 const {DatabaseSync}=require('node:sqlite');
 const {parentPort,workerData}=require('node:worker_threads');
-const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto');
+const fs=require('node:fs'),path=require('node:path');
+
+function savePath(folder,name) {
+  if(typeof folder!=='string' || !/^(?:[a-z]:[\\/]|\\\\[^\\/?\.][^\\/]*[\\/][^\\/]+)/i.test(folder) ||
+     /[\x00-\x1f<>"|?*]/.test(folder) || folder.slice(2).includes(':'))
+    throw Error('请指定完整的文件夹路径，或点击「选择文件夹」。');
+  if(typeof name!=='string'||!name.trim()||/[\\/:*?"<>|\x00-\x1f]|[ .]$/.test(name)||
+     /^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(?:\.|$)/i.test(name))
+    throw Error('文件名无效，请使用不含路径、冒号或特殊符号的名称。');
+  return path.win32.join(folder,name+'.xlsx');
+}
+
+function saveError(e) {
+  switch(e.code) {
+    case 'EEXIST': return '该文件已存在，请更改文件名，原文件未被覆盖。';
+    case 'ENOTDIR': case 'ENOENT': return '找不到这个文件夹，请选择已存在的目录或检查网络连接。';
+    case 'ENOSPC': case 'EDQUOT': return '保存位置空间不足，请选择其他磁盘。';
+    case 'EBUSY': case 'EISDIR': return '文件名已被占用，请换一个名称。';
+    case 'EACCES': case 'EPERM': case 'EROFS':
+      return 'Windows 拒绝写入此位置。请另选可写文件夹，或点「程序目录」后重新保存。';
+    case 'ENAMETOOLONG': case 'EINVAL': return '路径或文件名无效，请检查名称并缩短路径。';
+    default: return e.code?'导出失败（'+e.code+'），请重试。':e.message;
+  }
+}
 
 async function writeBook({file,last,batch,destination}) {
   if(path.extname(destination).toLowerCase()!=='.xlsx') throw Error('请使用 .xlsx 扩展名。');
@@ -52,14 +75,24 @@ async function writeBook({file,last,batch,destination}) {
   } finally { db.close(); }
 
   const content=await book.xlsx.writeBuffer();
-  const tmp=path.join(path.dirname(destination),'.sn-'+randomUUID()+'.tmp');
+  // In the desktop app this path is a private staging file under SN_DATA.
+  const fd=fs.openSync(destination,'wx');
+  let complete=false;
   try {
-    fs.writeFileSync(tmp,content,{flag:'wx',flush:true});
-    fs.copyFileSync(tmp,destination,fs.constants.COPYFILE_EXCL);
-  } finally { try { fs.unlinkSync(tmp); } catch {} }
+    fs.writeFileSync(fd,content);
+    fs.fsyncSync(fd);
+    complete=true;
+  } finally {
+    fs.closeSync(fd);
+    if(!complete) try { fs.unlinkSync(destination); } catch {}
+  }
   return count;
 }
-if(parentPort) writeBook(workerData).then(count=>parentPort.postMessage({type:'exported',count,destination:workerData.destination}))
-  .catch(e=>parentPort.postMessage({type:'exported',message:
-    e.code==='EEXIST'?'文件已存在，请换一个文件名。':e.code?'写入失败，请检查保存目录权限和磁盘空间。':e.message}));
-module.exports={writeBook};
+async function exportSelection(options) {
+  const destination=savePath(options.folder,options.name);
+  const count=await writeBook({...options,destination:options.staging||destination});
+  return {type:'exported',count,destination};
+}
+if(parentPort) exportSelection(workerData).then(result=>parentPort.postMessage(result))
+  .catch(e=>parentPort.postMessage({type:'exported',message:saveError(e)}));
+module.exports={writeBook,savePath,saveError,exportSelection};

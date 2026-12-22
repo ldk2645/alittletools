@@ -102,7 +102,9 @@ function run(file) {
           if(exporting) throw Error('正在导出。');
           const batch=m.all ? 0 : db.current.id;
           const last=db.db.prepare('SELECT max(id) AS id FROM scans').get().id;
-          const worker=new Worker(path.join(__dirname,'export.js'),{workerData:{file,last,batch,destination:m.destination}});
+          const worker=new Worker(path.join(__dirname,'export.js'),{workerData:{
+            file,last,batch,folder:m.folder,name:m.name,staging:m.staging
+          }});
           exporting=true;
           let result;
           worker.on('message',data=>{ result=data; });

@@ -16,7 +16,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("SN 串码录入工作台")]
 [assembly: AssemblyProduct("SN 串码录入工作台")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 internal static partial class Startup {
     internal static string Root;
@@ -112,10 +112,19 @@ internal class Workbench : Form {
     readonly Process node = new Process();
     bool closing, started, ready, exporting;
     readonly bool testing = Startup.TestDir != null;
+    string staging;
+    bool copyWorkbook;
+    string DesktopFolder {
+        get {
+            if(testing && Environment.GetEnvironmentVariable("SN_TEST_REAL_DESKTOP")!="1")
+                return Path.Combine(Startup.TestDir,"模拟桌面");
+            return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        }
+    }
     int saving;
     internal int ExitStatus;
     public Workbench() {
-        Text = "SN 串码录入工作台";
+        Text = "SN 串码录入工作台  1.0.2";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         ImeMode = ImeMode.Disable;
         StartPosition = FormStartPosition.CenterScreen;
@@ -199,7 +208,7 @@ internal class Workbench : Form {
             try { BeginInvoke((Action)(() => {
                 if (closing) return;
                 if (e.Data==null || e.Data.StartsWith("{\"type\":\"fatal\"")) { exporting=false; saving=0; }
-                else if (e.Data.StartsWith("{\"type\":\"exported\"")) exporting=false;
+                else if (e.Data.StartsWith("{\"type\":\"exported\"")) { FinishExport(e.Data); return; }
                 else if (e.Data.StartsWith("{\"type\":\"saved\"") || e.Data.StartsWith("{\"type\":\"error\",\"action\":\"scan\"")) saving=Math.Max(0,saving-1);
                 if (e.Data == null) Post(new {type="fatal"});
                 else core.PostWebMessageAsJson(e.Data);
@@ -214,7 +223,8 @@ internal class Workbench : Form {
                     case "ready":
                         if (ready) break;
                         ready = true;
-
+                        Post(new {type="directories",program=Startup.TestDir ?? AppDomain.CurrentDomain.BaseDirectory,
+                            desktop=DesktopFolder});
                         Command(new {action="status"});
                         web.Focus();
                         break;
@@ -224,9 +234,16 @@ internal class Workbench : Form {
                     case "select": Command(new {action="select",id=Convert.ToInt32(m["id"])}); break;
                     case "remove": Command(new {action="remove",id=Convert.ToInt64(m["id"]),page=Convert.ToInt32(m["page"])}); break;
                     case "paste": Post(new {type="paste",code=Clipboard.GetText()}); break;
+                    case "browse":
+                        BeginInvoke((Action)(()=>Browse((string)m["folder"])));
+                        break;
                     case "export":
-                        // Show modal native dialogs after returning from WebView's message callback.
-                        BeginInvoke((Action)(()=>Export((bool)m["all"],Convert.ToInt32(m["id"]))));
+                        if(exporting) break;
+                        staging=Path.Combine(Startup.Root,"temp","export-"+Guid.NewGuid().ToString("N")+".xlsx");
+                        copyWorkbook=(bool)m["copy"];
+                        string folder=copyWorkbook ? Path.Combine(Startup.TestDir ?? AppDomain.CurrentDomain.BaseDirectory,"Excel导出") : (string)m["folder"];
+                        exporting=true;
+                        Command(new {action="export",all=(bool)m["all"],folder,name=(string)m["name"],staging});
                         break;
                 }
             } catch (Exception ex) {
@@ -241,24 +258,84 @@ internal class Workbench : Form {
             Close();
         }
     }
-    void Export(bool all,int id) {
+    static void SaveWorkbook(string source,string destination) {
+        if(!String.Equals(Path.GetExtension(destination),".xlsx",StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("请使用 .xlsx 文件名。");
+        bool created=false;
         try {
-            string name="SN录入_"+(all?"全部批次":"批次"+id.ToString("000"))+"_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".xlsx";
-            string destination=null;
-            if(testing) destination=Path.Combine(Startup.TestDir,name);
-            else using(var save=new SaveFileDialog {
-                Title="导出录入明细 · 请使用新文件名", Filter="Excel 工作簿 (*.xlsx)|*.xlsx",
-                FileName=name,DefaultExt="xlsx",RestoreDirectory=true,OverwritePrompt=false
+            using(var input=File.OpenRead(source))
+            using(var output=new FileStream(destination,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                created=true;
+                input.CopyTo(output);
+                output.Flush(true);
+                if(input.Length!=output.Length) throw new IOException("写入不完整。");
+            }
+        } catch {
+            if(created) try { File.Delete(destination); } catch {}
+            throw;
+        }
+    }
+    static string SaveMessage(Exception ex) {
+        int code=ex.HResult & 65535;
+        if(ex is DirectoryNotFoundException || code==53 || code==67)
+            return "找不到这个文件夹，请检查路径或网络连接。";
+        if(code==80 || code==183 || code==32)
+            return "文件已存在或正在使用，请换一个文件名。";
+        if(ex is UnauthorizedAccessException || code==19)
+            return "Windows 拒绝写入该位置。可点「复制 Excel 文件」，再到有权限的文件夹按 Ctrl+V，或选「程序目录」重试。";
+        if(code==112 || code==39) return "目标磁盘空间不足，请选择其他位置。";
+        return "保存失败（"+code+"），"+ex.Message;
+    }
+    async void FinishExport(string response) {
+        string source=staging;
+        staging=null;
+        object result;
+        try {
+            var data=json.Deserialize<Dictionary<string,object>>(response);
+            result=data;
+            if(data.ContainsKey("count")) {
+                string destination=(string)data["destination"];
+                if(copyWorkbook) Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                await Task.Run(()=>SaveWorkbook(source,destination));
+                if(copyWorkbook) {
+                    data["copy"]=true;
+                    var transfer=new DataObject();
+                    transfer.SetFileDropList(new System.Collections.Specialized.StringCollection { destination });
+                    if(testing) {
+                        if(transfer.GetFileDropList()[0]!=destination) throw new Exception("File drop list mismatch");
+                        data["copied"]=true;
+                    } else {
+                        try {
+                            Clipboard.SetDataObject(transfer,true,6,60);
+                            data["copied"]=true;
+                        } catch(System.Runtime.InteropServices.ExternalException) { data["copied"]=false; }
+                    }
+                }
+            }
+        } catch(Exception ex) {
+            if(testing) File.AppendAllText(Path.Combine(Startup.TestDir,"save-results.txt"),ex.GetType().Name+" "+ex.Message+Environment.NewLine);
+            result=new {type="exported",message=SaveMessage(ex)};
+        } finally {
+            try { if(source!=null) File.Delete(source); } catch {}
+            exporting=false;
+        }
+        if(!closing) Post(result);
+    }
+    void Browse(string initial) {
+        try {
+            string folder=null;
+            if(testing) folder=Path.Combine(Startup.TestDir,"其他位置","批次 01");
+            else using(var picker=new FolderBrowserDialog {
+                Description="选择 Excel 保存文件夹",ShowNewFolderButton=true,
+                SelectedPath=Directory.Exists(initial)?initial:AppDomain.CurrentDomain.BaseDirectory
             }) {
-                if(save.ShowDialog(this)==DialogResult.OK) destination=save.FileName;
+                if(picker.ShowDialog(this)==DialogResult.OK) folder=picker.SelectedPath;
             }
             web.Focus();
-            if(destination==null){ Post(new {type="exported",cancelled=true});return; }
-            exporting=true;
-            Command(new {action="export",all,destination});
+            Post(new {type="folder",folder});
         } catch(Exception ex) {
-            exporting=false;
-            Post(new {type="exported",message=ex.Message});
+            if(testing) File.WriteAllText(Path.Combine(Startup.TestDir,"browser-error.txt"),ex.ToString());
+            Post(new {type="folder",message="无法打开文件夹选择器，请直接粘贴路径，或点击桌面、程序目录。"});
         }
     }
     async Task WaitFor(CoreWebView2 core,string script) {
@@ -288,8 +365,19 @@ internal class Workbench : Form {
           $('auto').click();demo('+KeyS +KeyN Digit0 Digit0 Digit1 Digit2 Digit3 Digit4');");
         await WaitFor(core,"$('total').textContent==='4' && $('title').textContent==='SN001234' && !input.value && !$('export').disabled");
         await SavePreview(core,"recorded");
-        await core.ExecuteScriptAsync("$('export').click();$('ok').click()");
+        Directory.CreateDirectory(Path.Combine(Startup.TestDir,"其他位置","批次 01"));
+        Directory.CreateDirectory(Path.Combine(Startup.TestDir,"模拟桌面"));
+        await core.ExecuteScriptAsync("$('export').click();$('folder').value+='\\\\不存在';$('ok').click()");
+        await WaitFor(core,"dialog.open && !exporting && $('saveNotice').textContent.includes('找不到')");
+        await core.ExecuteScriptAsync("$('browse').click()");
+        await WaitFor(core,"$('folder').value.endsWith('批次 01')");
+        await core.ExecuteScriptAsync("$('filename').value='录入 01.xlsx';$('ok').click()");
         await WaitFor(core,"$('title').textContent.includes('已导出 4 条')");
+        if(!File.Exists(Path.Combine(Startup.TestDir,"其他位置","批次 01","录入 01.xlsx"))) throw new Exception("Missing custom destination");
+        await core.ExecuteScriptAsync("$('export').click();$('filename').value='录入 01';$('ok').click()");
+        await WaitFor(core,"dialog.open && !exporting && $('saveNotice').textContent.includes('已存在')");
+        await core.ExecuteScriptAsync("$('cancel').click()");
+        await WaitFor(core,"!dialog.open && !input.disabled && $('total').textContent==='4'");
         await core.ExecuteScriptAsync("$('create').click();$('ok').click()");
         await WaitFor(core,"$('total').textContent==='0' && $('amount').textContent==='2'");
         await core.ExecuteScriptAsync("demo('KeyA Enter +KeyB Digit0 Digit1 Enter')");
@@ -298,10 +386,30 @@ internal class Workbench : Form {
         await WaitFor(core,"$('total').textContent==='1' && $('unique').textContent==='1'");
         await core.ExecuteScriptAsync("$('batches').lastChild.click()");
         await WaitFor(core,"$('total').textContent==='4' && $('unique').textContent==='3'");
-        await core.ExecuteScriptAsync("$('export').click()");
+        await core.ExecuteScriptAsync("$('export').click();$('scope').value='all';$('scope').onchange();$('desktop').click()");
         await SavePreview(core,"export");
-        await core.ExecuteScriptAsync("$('other').click()");
-        await WaitFor(core,"$('title').textContent.includes('已导出 5 条')");
+        string checkName="SN测试_"+Guid.NewGuid().ToString("N");
+        await core.ExecuteScriptAsync("$('filename').value="+json.Serialize(checkName));
+        await core.ExecuteScriptAsync("$('ok').click()");
+        await WaitFor(core,"!exporting && ($('title').textContent.includes('已导出 5 条') || $('saveNotice').textContent.includes('拒绝写入'))");
+        string desktopFile=Path.Combine(DesktopFolder,checkName+".xlsx");
+        if(await core.ExecuteScriptAsync("dialog.open")=="true") {
+            if(Environment.GetEnvironmentVariable("SN_TEST_REAL_DESKTOP")!="1") throw new Exception("Missing desktop destination");
+            await SavePreview(core,"permission");
+        } else {
+            if(!File.Exists(desktopFile)) throw new Exception("Missing desktop destination");
+            if(Environment.GetEnvironmentVariable("SN_TEST_REAL_DESKTOP")=="1") File.Move(desktopFile,Path.Combine(Startup.TestDir,"桌面实测.xlsx"));
+            await core.ExecuteScriptAsync("$('export').click();$('scope').value='all';$('scope').onchange()");
+        }
+        await core.ExecuteScriptAsync("$('filename').value='复制验证';$('other').click()");
+        await WaitFor(core,"$('title').textContent.includes('已复制 Excel 文件')");
+        if(!File.Exists(Path.Combine(Startup.TestDir,"Excel导出","复制验证.xlsx"))) throw new Exception("Missing copy");
+        string independent=Environment.GetEnvironmentVariable("SN_TEST_OTHER_FOLDER");
+        if(!String.IsNullOrEmpty(independent)) {
+            await core.ExecuteScriptAsync("$('export').click();$('folder').value="+json.Serialize(independent)+";$('filename').value="+json.Serialize(checkName)+";$('ok').click()");
+            await WaitFor(core,"$('title').textContent.includes('已导出 4 条')");
+            File.Move(Path.Combine(independent,checkName+".xlsx"),Path.Combine(Startup.TestDir,"其他文件夹实测.xlsx"));
+        }
         Size=MinimumSize;
         await Task.Delay(300);
         await SavePreview(core,"compact");

@@ -41,7 +41,8 @@ function ask(topic,content,label,ok,other,danger=false) {
   dialog.showModal();
   (ok?$('cancel'):$('ok')).focus();
 }
-dialog.onclose=focusCode;
+dialog.onclose=()=>{ $('locations').hidden=true; $('content').hidden=false; focusCode(); };
+dialog.oncancel=e=>{ if(exporting) e.preventDefault(); };
 function change(action,fields={}) {
   if(busy||fatal||pending) return;
   if(input.value && ['select','new'].includes(action)){
@@ -54,14 +55,64 @@ $('help').onclick=()=>ask('使用帮助',[
  '2. 扫码枪没有结束符时，可勾选自动录入。连续快速输入至少 6 位、停顿 350 毫秒后自动提交。手输时建议关闭。',
  '3. 每次录入都按电脑本地时间保存。同一批次中完全相同的 SN 从第二次起标为重复，仍会导出。误扫可移除单条记录。',
  '4. 新建批次会保留旧记录。点击左侧批次可查看、继续录入和导出。重新打开会回到上次的批次。',
- '5. 记录保存在 EXE 旁的「SN录入运行数据」文件夹。移动程序时请一起移动该文件夹，建议定期导出 Excel 备份。'
+ '5. 记录保存在 EXE 旁的「SN录入运行数据」文件夹。移动程序时请一起移动该文件夹，建议定期导出 Excel 备份。',
+ '6. 导出时可选择文件夹或粘贴路径。如果系统限制写入，可点「复制 Excel 文件」，再到可写文件夹按 Ctrl+V。副本保存在程序旁的「Excel导出」文件夹。'
 ].join('\n\n'),'知道了');
 $('create').onclick=()=>ask('新建批次','当前批次的记录会保留，之后可在左侧切换回来。','新建并切换',()=>change('new'));
-function doExport(all) {
-  exporting=true;controls();send('export',{all,id:state.current.id});
+let directories={}, lastFolder='';
+function notice(message='',error=false) {
+  $('saveNotice').textContent=message||'包含每次录入的日期时间和重复码，不覆盖已有文件。';
+  $('saveNotice').classList.toggle('error',error);
 }
-$('export').onclick=()=>ask('导出 Excel','当前'+batchName(state.current.id)+' 共 '+state.current.total+' 条，全部批次共 '+
-  state.batches.reduce((s,b)=>s+b.total,0)+' 条。\n按录入先后导出，包含重复码及每条记录的日期时间。','导出当前批次',()=>doExport(false),()=>doExport(true));
+function setFolder(folder) {
+  $('folder').value=folder;
+  $('folder').scrollLeft=$('folder').scrollWidth;
+  notice();
+}
+function savingFile(value) {
+  exporting=value;controls();
+  for(const el of $('locations').querySelectorAll('input,select,button')) el.disabled=value;
+  $('ok').disabled=$('cancel').disabled=$('other').disabled=value;
+  $('ok').textContent=value?'正在保存…':'保存 Excel';
+}
+function suggestName(){
+  const now=new Date();
+  const stamp=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T','_').replace(/[-:]/g,'');
+  const batch=$('scope').value==='all'?'全部批次':'批次'+String(state.current.id).padStart(3,'0');
+  $('filename').value='SN录入_'+batch+'_'+stamp;
+}
+$('scope').onchange=suggestName;
+$('program').onclick=()=>setFolder(directories.program);
+$('desktop').onclick=()=>setFolder(directories.desktop);
+$('browse').onclick=()=>send('browse',{folder:$('folder').value});
+$('folder').oninput=$('filename').oninput=()=>notice();
+function doExport(copy=false){
+  if(exporting) return;
+  const folder=$('folder').value.trim().replace(/^"(.*)"$/,'$1');
+  const name=$('filename').value.trim().replace(/\.xlsx$/i,'').trim();
+  if((!copy&&!folder)||!name) return notice('请填写保存文件夹和文件名。',true);
+  savingFile(true);notice('正在生成 Excel，请稍候…');
+  send('export',{all:$('scope').value==='all',folder,name,copy});
+}
+$('export').onclick=()=>{
+  const total=state.batches.reduce((s,b)=>s+b.total,0);
+  const scope=$('scope');
+  scope.options[0].textContent='当前'+batchName(state.current.id)+' · '+state.current.total+' 条';
+  scope.options[0].disabled=!state.current.total;
+  scope.options[1].textContent='全部批次 · '+total+' 条';
+  scope.value=state.current.total?'one':'all';
+  $('locations').hidden=false;$('content').hidden=true;
+  $('desktop').hidden=!directories.desktop;
+  suggestName();
+  ask('导出 Excel','','保存 Excel',doExport);
+  $('ok').onclick=()=>doExport();
+  $('other').hidden=false;
+  $('other').textContent='复制 Excel 文件';
+  $('other').title='在程序旁的「Excel导出」文件夹生成副本，复制后可在资源管理器中粘贴';
+  $('other').onclick=()=>doExport(true);
+  setFolder(lastFolder||directories.program);
+  scope.focus();
+};
 $('prev').onclick=()=>change('page',{page:state.page-1});
 $('next').onclick=()=>change('page',{page:state.page+1});
 $('auto').onchange=()=>{stopBurst();focusCode();};
@@ -201,6 +252,13 @@ document.addEventListener('keydown', e => {
 
 bridge.addEventListener('message',({data})=>{
   switch(data.type){
+    case 'directories': directories=data;break;
+    case 'folder':
+      if(dialog.open&&!$('locations').hidden){
+        if(data.folder) setFolder(data.folder);
+        if(data.message) notice(data.message,true);
+      }
+      break;
     case 'state': display(data);break;
     case 'saved': saved(data);break;
     case 'paste': {
@@ -212,10 +270,13 @@ bridge.addEventListener('message',({data})=>{
       stopBurst();update(text,text.length);break;
     }
     case 'exported':
-      exporting=false;controls();focusCode();
-      if(data.cancelled) break;
-      if(data.count) feedback('exported','已导出 '+data.count+' 条记录',data.destination);
-      else feedback('error','导出失败',data.message);
+      savingFile(false);
+      if(data.count) {
+        if(!data.copy) lastFolder=data.destination.slice(0,data.destination.lastIndexOf('\\')+1);
+        dialog.close();
+        const title=data.copied?'已复制 Excel 文件，到目标文件夹按 Ctrl+V':data.copy?'文件已生成，剪贴板忙，请手动复制':'已导出 '+data.count+' 条记录';
+        feedback('exported',title,data.destination);
+      } else notice(data.message||'保存失败，请重新选择文件夹。',true);
       break;
     case 'error':
       busy=false;

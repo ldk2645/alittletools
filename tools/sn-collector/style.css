@@ -90,6 +90,15 @@ dialog h2{font-size:19px}
 .actions{justify-content:flex-end;gap:10px}
 .actions button{font-size:14px;padding:8px 13px}
 #ok.danger{background:var(--red)}
+dialog:has(#locations:not([hidden])){width:min(590px,92vw);max-height:94vh}
+#locations label{color:var(--ink);font-size:14px;font-weight:600;cursor:default}
+#locations>label,#locations>.bar{margin:13px 0 6px}
+#locations .link{color:var(--green);font-weight:600}
+.folderRow{display:flex;gap:10px;align-items:center;color:var(--sub)}
+#locations input,#locations select{font:inherit;color:var(--ink);width:100%;min-width:0;height:40px;padding:7px 10px;background:#fff;border:1px solid #cddcd4;border-radius:7px}
+#locations input:focus,#locations select:focus{outline:2px solid #21734633;border-color:var(--green)}
+#saveNotice{margin:12px 0 18px;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+#saveNotice.error{color:var(--red);background:#fff2f0;padding:9px 12px;border-radius:7px}
 @media(max-width:970px){
 main{grid-template-columns:215px minmax(0,1fr);padding-inline:16px}
 header{padding-inline:16px}.tools{gap:15px}.top{padding-inline:17px}
