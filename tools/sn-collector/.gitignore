@@ -1,0 +1,8 @@
+build/
+SNCollect-*/
+SN录入运行数据/
+*.sqlite*
+*.xlsx
+*.csv
+*.log
+*.exe

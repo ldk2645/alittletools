@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SN 串码录入工作台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M7 8v8m3-8v8m4-8v8m3-8v8"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8zM14 2v6h6M8 12h8m-8 4h8m-5-4v7"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.5 3.5L17 9"/></symbol>
+<symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8.5 8.5 7 7m0-7-7 7"/></symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3h.01"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M20 5v10H4m5-5-5 5 5 5"/></symbol>
+</defs></svg>
+
+<header>
+  <div class="brand"><span class="logo">J<i>·</i></span>SN 串码录入工作台</div>
+  <div class="tools"><span class="local"><b></b><span id="status">正在连接…</span></span>
+    <button id="export" disabled><svg><use href="#download"/></svg>导出 Excel</button>
+    <button id="help"><svg><use href="#ask"/></svg>使用帮助</button>
+  </div>
+</header>
+<main>
+  <aside class="card">
+    <h2>录入批次 <span id="amount">0</span></h2>
+    <button class="primary" id="create" disabled><svg><use href="#add"/></svg>新建批次</button>
+    <div id="batches"></div>
+    <section class="summary">
+      <h2>本批统计</h2>
+      <div>录入总数<strong id="total">0</strong></div>
+      <div>不同 SN <b id="unique">0</b></div>
+      <div>重复录入 <b id="repeat">0</b></div>
+    </section>
+  </aside>
+  <div class="right">
+    <section class="card top">
+      <div class="bar"><h1>扫码录入 <span id="current"></span></h1>
+        <span class="mode"><b>EN</b>英文输入已锁定</span></div>
+      <div class="entry">
+        <div class="field"><svg><use href="#scan"/></svg>
+          <input id="code" readonly disabled lang="en" inputmode="none" autocomplete="off" spellcheck="false" aria-label="SN 码" placeholder="扫描或输入 SN 码">
+          <button id="paste" class="link" disabled>粘贴</button>
+        </div>
+        <button class="primary" id="save" disabled>录入<svg><use href="#arrow"/></svg></button>
+      </div>
+      <div id="result" role="status">
+        <svg><use id="mark" href="#scan"/></svg>
+        <div><strong id="title">正在打开本地记录</strong><div id="detail"></div></div>
+      </div>
+    </section>
+    <section class="card log">
+      <div class="bar">
+        <h2>录入记录 <span id="count">0 条</span></h2>
+        <label title="仅需在扫码枪没有设置回车或 Tab 时开启"><input type="checkbox" id="auto">无结束符自动录入</label>
+      </div>
+      <div class="scroll">
+        <table><colgroup><col style="width:10%"><col><col class="time"><col style="width:13%"><col style="width:11%"></colgroup>
+          <thead><tr><th>序号</th><th>SN 码</th><th>录入日期时间</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="items"></tbody>
+        </table>
+        <div class="empty" id="empty"><svg><use href="#history"/></svg>暂无录入记录</div>
+      </div>
+      <footer class="bar"><small>最新记录在前 · 重复码保留每次录入</small>
+        <div class="tools"><button id="prev" disabled>上一页</button><span id="page">1 / 1</span><button id="next" disabled>下一页</button></div>
+      </footer>
+    </section>
+  </div>
+</main>
+<dialog id="dialog">
+  <h2 id="topic"></h2>
+  <div id="content"></div>
+  <div class="actions"><button id="cancel">取消</button><button id="other">导出全部批次</button><button id="ok" class="primary">确定</button></div>
+</dialog>
+<script>/*JS*/</script>
+</body></html>
