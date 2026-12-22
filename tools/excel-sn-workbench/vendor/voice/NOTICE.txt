@@ -1,0 +1,31 @@
+Local speech components for Excel SN Workbench 1.2.1
+
+sherpa-onnx-win-x64 2.0.4, Next-gen Kaldi project, Apache-2.0
+https://www.npmjs.com/package/sherpa-onnx-win-x64/v/2.0.4
+https://github.com/k2-fsa/sherpa-onnx
+Includes the Node N-API module, native C API and ONNX Runtime 1.28.2.
+See sherpa-LICENSE.txt, onnx-LICENSE.txt and onnx-third-party-LICENSE.txt.
+
+Piper Mandarin voice zh_CN-chaowen-medium, INT8 conversion for sherpa-onnx
+https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-zh_CN-chaowen-medium-int8.tar.bz2
+Archive SHA256 f5f7c8628427fbb259ea4b7ec1a9a822a0c04e3f267071f0abfa0610371d9e0c
+https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/chaowen/medium
+See MODEL_CARD for training information. Includes lexicon, tokens and model.
+Piper voices repository, MIT license, copyright the Piper voice contributors.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

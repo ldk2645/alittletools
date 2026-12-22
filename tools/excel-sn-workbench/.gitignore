@@ -1,0 +1,9 @@
+build/
+SNCheck-*/
+串码核验运行数据/
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.log
+Speech-*/

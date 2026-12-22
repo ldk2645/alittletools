@@ -11,3 +11,4 @@ Journal Workspace 新版含四个独立 Windows x64 工作台。下载时打开�
 | [品类销售分析看板](tools/sales-dashboard/) | 离线导入 Excel、CSV 和旧版看板，按平台及品类对比销售趋势 | [下载单文件 HTML](https://github.com/ldk2645/alittletools/releases/download/sales-dashboard-v1.1.0/SalesDashboard.html) |
 | [运营数据分析](tools/operations-analysis/) | 订单表或绩效表按日期对比 SKU、SPU 销量和销售额，拆解量价与退货影响 | [Windows x64 v1.1.0](https://github.com/ldk2645/alittletools/releases/tag/operations-analysis-v1.1.0) |
 | [电商运营思维导图](tools/ecommerce-mindmap/index.html) | 查看运营工作流，增改节点与备注，支持大纲视图和本地备份 | [下载 HTML，保存后用浏览器打开](https://github.com/ldk2645/alittletools/raw/refs/heads/main/tools/ecommerce-mindmap/index.html) |
+| [Excel 串码核验工作台](tools/excel-sn-workbench/) | 多表扫码核验、离线中文播报、重复码处理、导出日志与追加 SN | [Windows x64 v1.3.0](https://github.com/ldk2645/alittletools/releases/tag/excel-sn-workbench-v1.3.0) |
