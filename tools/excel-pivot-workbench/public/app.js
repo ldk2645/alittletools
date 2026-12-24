@@ -1,4 +1,5 @@
 import { fitWidths, markStorageKey } from './table-layout.js';
+import { setupDateFilter } from './date-filter.js';
 import { setupProductFilter } from './product-filter.js';
 const $ = id => document.getElementById(id);
 const modes = { sum: '求和', count: '记录数', distinct: '去重计数', avg: '平均值', min: '最小值', max: '最大值' };
@@ -17,13 +18,14 @@ function setBusy(on, message = '正在生成各文件的透视表…') {
   $('uploadBtn').disabled = $('sampleBtn').disabled = state.importing;
   $('cardsContainer').classList.toggle('updating', on || state.pending);
   $('cardsContainer').setAttribute('aria-busy', String(on || state.pending));
+  $('dateTools').disabled = on || state.pending || !visibleCards().some(c => c.config);
   $('productTools').disabled = on || state.pending || !visibleCards().some(c => c.products?.field);
   $('exportBtn').disabled = on || state.pending || !visibleCards().length || visibleCards().some(c => !c.result);
 }
 async function request(route, body, blob = false) {
   let response;
   try { response = await fetch(route, body instanceof FormData ? { method: 'POST', body } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-  catch { throw new Error('无法连接本机服务，请确认工作台管理窗口仍在运行。'); }
+  catch { throw new Error('无法连接本机服务，请确认工作台仍在运行。'); }
   if (!response.ok) { let message; try { message = (await response.json()).error; } catch { } throw new Error(message || `处理失败（${response.status}）`); }
   return blob ? response.blob() : response.json();
 }
@@ -36,6 +38,16 @@ function savePreference(patch) {
 }
 const openProductFilter = setupProductFilter({ cards: () => state.cards, preferences: () => state.preferences,
   save: savePreference, refresh: generate, toast });
+const updateDateLabel = setupDateFilter(visibleCards, range => {
+  for (const card of visibleCards()) {
+    const config = state.configs[card.fileId];
+    if (!config) continue;
+    if (range) config.dateRange = range;
+    else delete config.dateRange;
+    card.page = 1;
+  }
+  generate();
+});
 function remember(patch) {
   savePreference(patch).catch(error => toast(error.message, true));
 }
@@ -156,7 +168,8 @@ function applyDraft(immediate = false, editFilters = false) {
   const config = { rows: [...state.rows], column: $('columnField').value, metric: $('metricField').value, aggregation: $('aggregation').value };
   for (const card of visibleCards()) {
     const filters = editFilters ? state.filters : state.configs[card.fileId]?.filters || [];
-    state.configs[card.fileId] = { ...copy(editFilters ? state.configs[card.fileId] || config : config), filters: copy(filters) };
+    const previous = state.configs[card.fileId];
+    state.configs[card.fileId] = { ...previous, ...(!editFilters || !previous ? copy(config) : {}), filters: copy(filters) };
   }
   if (editFilters && state.filters.every(f => !['gte', 'lte'].includes(f.op) || /\d/.test(f.value))) {
     remember({ type: 'conditions', files: state.scope === 'all' ? 'all' : [cardById(state.scope).fileName], conditions: copy(state.filters) });
@@ -179,6 +192,8 @@ function metricTitle(result) { return result.config.aggregation === 'count' ? '�
 function renderCard(card) {
   const result = card.result, id = card.fileId;
   if (!result) return `<section class="file-card card" data-card="${id}"><div class="file-card-heading"><div class="file-title"><span class="file-icon">X</span><h3>${escape(card.fileName)}</h3></div><button class="button small secondary" data-config="${id}">调整设置</button></div><div class="warning">${escape(card.error || '请检查工作表设置。')}</div></section>`;
+  const range = result.config.dateRange;
+  const dateText = range ? ' · ' + range.field + ' ' + (range.start === range.end ? range.start : (range.start || '不限') + ' 至 ' + (range.end || '不限')) : '';
   const rows = visibleRows(card), split = Boolean(result.config.column), registered = registeredCount(card);
   card.page = Math.min(Math.max(1, card.page), Math.ceil(rows.length / 25) || 1);
   const page = rows.slice((card.page - 1) * 25, card.page * 25);
@@ -192,12 +207,13 @@ function renderCard(card) {
     }
     return `<th class="${index >= result.config.rows.length ? 'num' : ''}">${escape(title)}</th>`;
   }
-  return `<section class="file-card card" data-card="${id}"><div class="file-card-heading"><div class="file-title"><span class="file-icon">X</span><div><h3 title="${escape(card.fileName)}">${escape(card.fileName)}</h3><p>${fmt(result.recordCount)} 条明细 · ${fmt(result.groupCount)} 个分组 · ${escape(result.config.rows.join(' / '))}</p></div></div><div class="file-card-actions">${hiddenCount ? `<button class="filter-badge" data-products="${id}" aria-haspopup="dialog">已隐藏 ${hiddenCount} 种商品</button>` : ''}<span class="card-progress ${registered ? 'has-registered' : ''}">已登记 ${registered} · 待登记 ${Math.max(0,result.groupCount-registered)}</span><button class="button small quiet" data-config="${id}" aria-label="设置${escape(card.fileName)}">设置</button><button class="button small secondary" data-export="${id}" aria-label="导出${escape(card.fileName)}">导出本表</button></div></div>${result.warnings.map(w => `<div class="warning">${escape(w)}</div>`).join('')}<div class="table-wrap" data-table-file="${id}" tabindex="0" aria-label="${escape(card.fileName)}透视表，可横向滚动"><table class="pivot-table"><colgroup>${Array.from({ length: titles.length + 2 }, () => '<col>').join('')}</colgroup><thead><tr><th class="select-cell"><input type="checkbox" data-select-page="${id}" aria-label="选择${escape(card.fileName)}本页全部分组" ${page.length && page.every(r => card.selected.has(r.key)) ? 'checked' : ''}></th>${titles.map(header).join('')}<th class="mark-cell">登记 / 备注</th></tr></thead><tbody>${page.map(row => {
+  return `<section class="file-card card" data-card="${id}"><div class="file-card-heading"><div class="file-title"><span class="file-icon">X</span><div><h3 title="${escape(card.fileName)}">${escape(card.fileName)}</h3><p>${fmt(result.recordCount)} 条明细 · ${fmt(result.groupCount)} 个分组 · ${escape(result.config.rows.join(' / ') + dateText)}</p></div></div><div class="file-card-actions">${hiddenCount ? `<button class="filter-badge" data-products="${id}" aria-haspopup="dialog">已隐藏 ${hiddenCount} 种商品</button>` : ''}<span class="card-progress ${registered ? 'has-registered' : ''}">已登记 ${registered} · 待登记 ${Math.max(0,result.groupCount-registered)}</span><button class="button small quiet" data-config="${id}" aria-label="设置${escape(card.fileName)}">设置</button><button class="button small secondary" data-export="${id}" aria-label="导出${escape(card.fileName)}">导出本表</button></div></div>${result.warnings.map(w => `<div class="warning">${escape(w)}</div>`).join('')}<div class="table-wrap" data-table-file="${id}" tabindex="0" aria-label="${escape(card.fileName)}透视表，可横向滚动"><table class="pivot-table"><colgroup>${Array.from({ length: titles.length + 2 }, () => '<col>').join('')}</colgroup><thead><tr><th class="select-cell"><input type="checkbox" data-select-page="${id}" aria-label="选择${escape(card.fileName)}本页全部分组" ${page.length && page.every(r => card.selected.has(r.key)) ? 'checked' : ''}></th>${titles.map(header).join('')}<th class="mark-cell">登记 / 备注</th></tr></thead><tbody>${page.map(row => {
     const mark = markFor(card, row.key), enrolled = mark.status === 'registered';
     return `<tr class="${enrolled ? 'is-registered' : ''}"><td class="select-cell"><input type="checkbox" data-select-row="${id}" data-index="${row.index}" aria-label="选择${escape(card.fileName + ' ' + row.labels.join(' '))}" ${card.selected.has(row.key) ? 'checked' : ''}></td>${row.labels.map(value => `<td class="dimension-cell" title="${escape(label(value))}">${escape(label(value))}</td>`).join('')}${split ? row.values.map(value => `<td class="num"${heat(value)}>${fmt(value)}</td>`).join('') : ''}<td class="num total-cell"><button class="total-drill" data-details="${id}" data-index="${row.index}" title="查看 ${row.recordCount} 条对应明细" aria-label="查看${escape(card.fileName)} ${escape(row.labels.join(' / '))}的${row.recordCount}条明细">${fmt(row.total)}</button></td><td class="mark-cell"><div class="mark-actions"><button type="button" class="registration-dot" data-register="${id}" data-index="${row.index}" aria-pressed="${enrolled}" aria-label="${enrolled ? '已登记，点击取消' : '未登记，点击登记'}：${escape(card.fileName + ' / ' + row.labels.join(' / '))}" title="${enrolled ? '已登记，点击取消' : '点击登记'}"><span aria-hidden="true">${enrolled ? '✓' : ''}</span></button><button class="note-button" data-note="${id}" data-index="${row.index}" aria-label="编辑${escape(card.fileName + ' ' + row.labels.join(' '))}的备注">备注</button></div>${mark.note ? `<span class="row-note" title="${escape(mark.note)}">${escape(mark.note)}</span>` : ''}</td></tr>`;
   }).join('')}</tbody>${result.rows.length ? `<tfoot><tr><td></td><td colspan="${result.config.rows.length}">本文件${escape(result.totalLabel)}</td>${split ? result.columns.map(c => `<td class="num">${fmt(c.total)}</td>`).join('') : ''}<td class="num">${fmt(result.total)}</td><td>${registered} 组已登记</td></tr></tfoot>` : ''}</table>${!rows.length ? '<div class="no-results">没有符合当前筛选条件的分组</div>' : ''}</div><div class="table-footer"><span>${rows.length ? `显示 ${(card.page - 1) * 25 + 1}–${Math.min(card.page * 25, rows.length)} / ${rows.length} 组` : '显示 0 组'}<span class="footer-tip">点击汇总值查看明细</span></span><div class="pagination"><button class="icon-button" data-page="${id}" data-delta="-1" ${card.page <= 1 ? 'disabled' : ''} aria-label="${escape(card.fileName)}上一页">‹</button><span>${card.page} / ${Math.ceil(rows.length / 25) || 1}</span><button class="icon-button" data-page="${id}" data-delta="1" ${card.page * 25 >= rows.length ? 'disabled' : ''} aria-label="${escape(card.fileName)}下一页">›</button></div></div></section>`;
 }
 function renderCards() {
+  updateDateLabel();
   resizeObserver?.disconnect();
   $('cardsContainer').innerHTML = visibleCards().map(renderCard).join('') || '<div class="no-results card">请在数据来源中选择参与统计的工作表。</div>';
   const cards = visibleCards(), good = cards.filter(c => c.result), groups = good.reduce((n, c) => n + c.result.groupCount, 0), records = good.reduce((n, c) => n + c.result.recordCount, 0), registered = good.reduce((n, c) => n + registeredCount(c), 0);
@@ -284,6 +300,7 @@ $('sourceList').addEventListener('change', e => {
     const sheet = state.catalog.files.find(f => f.id === fileId).sheets.find(s => s.id === e.target.value);
     if (sheet) state.selections.push({ fileId, sheetId: sheet.id, headerRow: sheet.headerRow });
   } else { const selected = state.selections.find(s => s.fileId === fileId); if (selected) selected.headerRow = Number(e.target.value); }
+  if (state.configs[fileId]) delete state.configs[fileId].dateRange;
   renderSources(); generate();
 });
 $('rowFields').addEventListener('change', e => { if (e.target.dataset.row != null) { state.rows[Number(e.target.dataset.row)] = e.target.value; applyDraft(); } });

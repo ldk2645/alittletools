@@ -44,7 +44,7 @@ async function createDataset(inputs) {
 }
 function selected(body) { return selectRows(getDataset(body.datasetId), body.selections); }
 
-app.get('/api/health', (req, res) => res.json({ app: 'journal-pivot-workbench', version: '1.4.0', pid: process.pid, instanceId: process.env.JOURNAL_INSTANCE_ID || '' }));
+app.get('/api/health', (req, res) => res.json({ app: 'journal-pivot-workbench', version: '1.5.0', pid: process.pid, instanceId: process.env.JOURNAL_INSTANCE_ID || '' }));
 app.post('/api/upload', upload.array('files', 8), async (req, res) => {
   const inputs = (req.files || []).map(f => {
     const decoded = Buffer.from(f.originalname, 'latin1').toString('utf8');
@@ -76,7 +76,7 @@ app.post('/api/details', async (req, res) => {
     if (!file || req.body.selections.some(s => s.fileId !== file.id)) throw fail('请选择当前文件。');
     data.records = productFilter(data, await preferences.read(), file.name).records;
   }
-  const rows = applyFilters(data.records, config.filters).filter(r => groupKey(r, config.rows) === req.body.rowKey && (req.body.columnKey == null || String(r[config.column] ?? '') === req.body.columnKey));
+  const rows = applyFilters(data.records, config.filters, config.dateRange).filter(r => groupKey(r, config.rows) === req.body.rowKey && (req.body.columnKey == null || String(r[config.column] ?? '') === req.body.columnKey));
   const page = Math.max(1, Math.min(Math.ceil(rows.length / 50) || 1, Number(req.body.page) || 1));
   res.json({ headers: data.headers, rows: rows.slice((page - 1) * 50, page * 50), total: rows.length, page, pageSize: 50 });
 });
