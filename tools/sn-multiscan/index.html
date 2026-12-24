@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SN 多枪查重工作台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M7 8v8m3-8v8m4-8v8m3-8v8"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8zM14 2v6h6M8 12h8m-8 4h8m-5-4v7"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.5 3.5L17 9"/></symbol>
+<symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8.5 8.5 7 7m0-7-7 7"/></symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3h.01"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M20 5v10H4m5-5-5 5 5 5"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><span class="logo">J<i>·</i></span>SN 多枪查重工作台</div>
+<div class="tools">
+<button class="link" id="logs" title="打开日志文件夹"><i></i><span>准备日志</span></button>
+<button id="voice" role="switch" aria-checked="true"><svg><use href="#speaker"/></svg>语音播报<span class="switch"></span></button>
+<button id="listen" class="link">试听</button>
+<button id="export" disabled><svg><use href="#download"/></svg>导出记录</button>
+<button id="help"><svg><use href="#ask"/></svg>使用帮助</button>
+</div></header>
+<div id="alerts"><div hidden id="fault"></div><div hidden id="logAlert"></div><div hidden id="tip"><span></span><button class="link">关闭</button></div></div>
+<main>
+<aside class="card">
+<div class="bar"><h2>比对表格 <span id="amount">0</span></h2><button id="clear" class="link" disabled>清空</button></div>
+<button id="pick" disabled><svg><use href="#add"/></svg>导入 Excel<small>支持多选或拖入多个文件</small></button>
+<div id="files"></div>
+<section class="summary">
+<div>表内不同 SN <strong id="unique">0</strong></div>
+<progress id="progress" max="1" value="0"></progress>
+<div><span id="done">已核对 0</span><span id="remaining">待核对 0</span></div>
+</section>
+<section class="rules">
+<h2>播报规则</h2>
+<div><i class="hit"></i>表中已有<span>静音</span></div>
+<div><i class="missing"></i>表中未找到<span>播报</span></div>
+<div><i class="repeat"></i>本轮重复扫码<span>优先播报</span></div>
+</section></aside>
+<div class="right">
+<section class="card station">
+<div class="bar"><h1>扫码查重 <span id="status">正在启动</span></h1>
+<label title="适用于没有配置回车或 Tab 后缀的扫码枪"><input type="checkbox" id="auto">无结束符自动录入</label></div>
+<div class="entry"><div class="field"><svg><use href="#scan"/></svg><span id="origin"></span>
+<input id="code" readonly disabled autocomplete="off" aria-label="扫码内容" placeholder="请先导入 Excel 表格">
+<button id="paste" class="link" disabled>粘贴录入</button></div><button id="submit" class="primary" disabled>录入 <svg><use href="#arrow"/></svg></button></div>
+<div id="result" aria-live="polite"><svg><use href="#scan"/></svg><div><strong id="last">等待导入表格</strong><div id="detail">可将一份或多份 Excel 拖入窗口，合并后统一查重</div></div></div>
+</section>
+<section class="card log">
+<div class="bar tabs">
+<nav><button data-filter="all" class="selected">全部记录 <b id="total">0</b></button><button data-filter="hit">表中已有 <b id="hit">0</b></button><button data-filter="missing">未找到 <b id="missing">0</b></button><button data-filter="repeat">重复扫码 <b id="repeat">0</b></button></nav>
+<button class="link" id="reset" disabled>新一轮</button>
+</div>
+<div id="grid">
+<table><thead><tr><th>序号</th><th>SN 码</th><th>设备</th><th>扫码时间</th><th>核验结果</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="empty"><svg><use href="#history"/></svg><strong>暂无扫码记录</strong><span>多把扫码枪的记录会按接收顺序显示在这里</span></div>
+</div>
+<footer><span id="devices">已录入设备 0 台</span><span class="pages"><button id="prev" disabled>上一页</button><span id="page">1 / 1</span><button id="next" disabled>下一页</button></span></footer>
+</section></div>
+</main>
+<div id="drop" hidden>松开鼠标，合并导入 Excel</div>
+<dialog id="dialog"><h2></h2><div></div><nav><button id="cancel">取消</button><button class="primary" id="ok">确定</button></nav></dialog>
+<script>/*JS*/</script></body></html>

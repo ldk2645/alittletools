@@ -1,0 +1,7 @@
+build/
+NL-SNMultiScan/
+*.log
+*.jsonl
+*.xlsx
+*.xlsm
+*.exe
